@@ -4,7 +4,6 @@ import { Inicio } from './pantallas/inicio'
 import { Movimientos } from './pantallas/movimientos'
 import { Graficas } from './pantallas/graficas'
 import { Deudas } from './pantallas/deudas'
-import { Importar } from './pantallas/importar'
 import { Ajustes } from './pantallas/ajustes'
 import { Acceso } from './pantallas/acceso'
 import { Icono, type NombreIcono } from './componentes/iconos'
@@ -28,7 +27,6 @@ const PESTANAS: Pestana[] = [
   { id: 'movimientos', titulo: 'Movimientos', icono: 'movimientos', Pantalla: Movimientos },
   { id: 'graficas', titulo: 'Gráficas', icono: 'graficas', Pantalla: Graficas },
   { id: 'deudas', titulo: 'Deudas', icono: 'deudas', Pantalla: Deudas },
-  { id: 'importar', titulo: 'Importar', icono: 'importar', Pantalla: Importar },
   { id: 'ajustes', titulo: 'Ajustes', icono: 'ajustes', Pantalla: Ajustes },
 ]
 
@@ -187,7 +185,8 @@ export function App() {
 }
 
 function pestanaDesdeHash(): string {
-  const id = location.hash.replace(/^#\/?/, '')
+  // «Importar» vive ahora dentro de Ajustes; los enlaces antiguos siguen funcionando.
+  const id = location.hash.replace(/^#\/?/, '').replace(/^importar$/, 'ajustes')
   return PESTANAS.some((p) => p.id === id) ? id : 'inicio'
 }
 

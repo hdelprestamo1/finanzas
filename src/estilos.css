@@ -22,12 +22,12 @@
   --acento: #3b82f6;
   --acento-claro: #60a5fa;
   --acento-suave: rgb(59 130 246 / 0.14);
-  --ingreso: #2dd4a7; /* importes positivos (texto): menta, más clara que la de las barras */
-  --gasto: #ff5c8d; /* importes negativos y errores (texto): rosa, más claro que el de las barras */
+  --ingreso: #60a5fa; /* importes positivos (texto): azul, más claro que el de las barras */
+  --gasto: #fb7185; /* importes negativos y errores (texto): coral, más claro que el de las barras */
 
   /* Gráficas (validadas sobre la superficie: ver guía dataviz) */
-  --serie-ingreso: #03af82; /* menta (de #06D6A0) */
-  --serie-gasto: #c60055; /* rosa frambuesa (de #FF477E) */
+  --serie-ingreso: #3b82f6; /* azul eléctrico (el acento de la app) */
+  --serie-gasto: #e8435f; /* coral rojo: contrasta con el azul */
   --serie-saldo: #3b82f6;
   --serie-resto: #52525b;
   --rejilla: rgb(255 255 255 / 0.06);

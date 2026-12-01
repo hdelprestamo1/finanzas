@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { Importar } from './importar'
 import { useApp } from '../estado/contexto'
 import { BorrarTodo } from '../componentes/borrar-todo'
 import { Categorias, Reglas } from '../componentes/categorias-ajustes'
@@ -16,7 +17,12 @@ import { actualizarAhora, buscarActualizacion, type ResultadoBusqueda } from '..
 
 const OPCIONES_BLOQUEO = [1, 2, 5, 10, 15, 30]
 
+/** Pestaña Ajustes: arriba importar (extractos y contactos) y debajo las preferencias. */
 export function Ajustes() {
+  return <Importar resto={<Preferencias />} />
+}
+
+function Preferencias() {
   const app = useApp()
 
   return (

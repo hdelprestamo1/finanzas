@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks'
+import type { ComponentChildren } from 'preact'
 import { useApp } from '../estado/contexto'
 import {
   ErrorImportacion,
@@ -23,7 +24,11 @@ type Paso =
 
 const fuente = kutxabankExcel
 
-export function Importar() {
+/**
+ * Importar extractos y contactos. Va al principio de Ajustes; `resto` (el resto de ajustes)
+ * se oculta mientras hay una importación en curso para no distraer.
+ */
+export function Importar({ resto }: { resto?: ComponentChildren }) {
   const app = useApp()
   const [paso, setPaso] = useState<Paso>({ tipo: 'elegir' })
 
@@ -67,6 +72,7 @@ export function Importar() {
         <>
           <ElegirArchivo alElegir={alElegir} />
           <ImportarContactos />
+          {resto}
         </>
       )
     case 'leyendo':
@@ -81,6 +87,7 @@ export function Importar() {
             <p class="error">{paso.mensaje}</p>
           </section>
           <ElegirArchivo alElegir={alElegir} />
+          {resto}
         </>
       )
     case 'hecho':
@@ -104,6 +111,7 @@ export function Importar() {
           </section>
           {/* Paso 6 del flujo (§8.1): preguntas de emparejado de deudas. */}
           <PreguntasEmparejado />
+          {resto}
         </>
       )
     case 'previa':

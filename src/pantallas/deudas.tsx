@@ -109,7 +109,7 @@ function ListaDeudas(props: { alAbrir: (id: string) => void; alNuevaDeuda: () =>
       <section class="tarjeta">
         <h2>Todas las personas</h2>
         <p class="secundario">
-          {estado.personas.length} en total. Importa tus contactos en <a href="#/importar">Importar</a>.
+          {estado.personas.length} en total. Importa tus contactos en <a href="#/ajustes">Ajustes</a>.
         </p>
         <SelectorPersona alElegir={(p) => props.alAbrir(p.id)} />
       </section>

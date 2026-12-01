@@ -118,7 +118,7 @@ export function Graficas() {
       <section class="tarjeta vacia">
         <p>Aún no hay datos que dibujar.</p>
         <p class="secundario">
-          <a href="#/importar">Importa un extracto</a> para ver las gráficas.
+          <a href="#/ajustes">Importa un extracto</a> para ver las gráficas.
         </p>
       </section>
     )

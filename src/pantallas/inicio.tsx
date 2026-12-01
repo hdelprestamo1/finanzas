@@ -64,7 +64,7 @@ export function Inicio() {
       <section class="tarjeta vacia">
         <p>Bienvenido. Aún no hay movimientos.</p>
         <p class="secundario">
-          Empieza en <a href="#/importar">Importar</a> con el Excel de movimientos de Kutxabank.
+          Empieza en <a href="#/ajustes">Ajustes</a> con el Excel de movimientos de Kutxabank.
         </p>
       </section>
     )

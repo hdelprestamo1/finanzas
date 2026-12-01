@@ -57,7 +57,7 @@ export function Movimientos() {
       <section class="tarjeta vacia">
         <p>Aún no hay movimientos.</p>
         <p class="secundario">
-          <a href="#/importar">Importa un extracto</a> para empezar.
+          <a href="#/ajustes">Importa un extracto</a> para empezar.
         </p>
       </section>
     )
