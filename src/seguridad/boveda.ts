@@ -13,13 +13,19 @@ import {
   ErrorDescifrado,
   ITERACIONES_PBKDF2,
   aBase64,
+  bytesAleatorios,
+  cifrar,
   cifrarJSON,
+  claveDesdeBits,
   deBase64,
+  derivarBits,
   derivarClave,
+  descifrar,
   descifrarJSON,
   generarSal,
 } from './cifrado'
 import type { EstadoApp } from '../estado/tipos'
+import { BiometriaNoSoportada, claveEnvoltura, crearCredencial, evaluarPrf } from './biometria'
 
 export const LONGITUD_MINIMA_CONTRASENA = 10
 
@@ -111,7 +117,11 @@ async function registroDe(sesion: Sesion, estado: EstadoApp): Promise<RegistroBo
 
 /** Abre la sesión comprobando la contraseña contra un registro. */
 async function abrirSesion(registro: RegistroBoveda, contrasena: string): Promise<Sesion> {
-  const clave = await derivarClave(contrasena, registro.sal, registro.iteraciones)
+  return sesionConClave(registro, await derivarClave(contrasena, registro.sal, registro.iteraciones))
+}
+
+/** Comprueba una clave contra el verificador y abre la sesión. */
+async function sesionConClave(registro: RegistroBoveda, clave: CryptoKey): Promise<Sesion> {
   try {
     const texto = await descifrarJSON<string>(clave, registro.verificador, CONTEXTO_VERIFICADOR)
     if (texto !== TEXTO_VERIFICADOR) throw new ContrasenaIncorrecta()
@@ -165,6 +175,7 @@ export async function cambiarContrasena(
   const sesion = await nuevaSesion(nueva, iteraciones)
   // Un único put: o queda todo con la contraseña nueva o todo con la antigua.
   await enCola(async () => escribirRegistro(await registroDe(sesion, estado)))
+  await desactivarBiometria() // guardaba la clave anterior: ya no sirve
   return sesion
 }
 
@@ -289,6 +300,7 @@ export async function adoptarClaveDeCopia(
 ): Promise<Sesion> {
   const sesion = await abrirSesion(registroDeArchivo(archivo), contrasena)
   await enCola(async () => escribirRegistro(await registroDe(sesion, estado)))
+  await desactivarBiometria() // la clave ha cambiado
   return sesion
 }
 
@@ -314,4 +326,74 @@ export async function guardarCarpeta(carpeta: unknown | null): Promise<void> {
 
 export async function leerCarpeta<T>(): Promise<T | undefined> {
   return (await bd()).get(ALMACEN, CLAVE_CARPETA) as Promise<T | undefined>
+}
+
+// --- Desbloqueo con Face ID / Windows Hello (ver biometria.ts) -------------------------
+//
+// Se guarda la clave de los datos (sus 256 bits) CIFRADA con una clave que solo se puede
+// obtener pasando la biometría (secreto PRF de la passkey). La contraseña no se guarda.
+
+const CLAVE_BIOMETRIA = 'biometria'
+const CONTEXTO_BIOMETRIA = 'finanzas/biometria/v1'
+
+interface RegistroBiometria {
+  idCredencial: Bytes
+  salPrf: Bytes
+  /** Sal de la bóveda cuando se activó: si cambia (otra contraseña), deja de valer. */
+  salBoveda: Bytes
+  envuelto: Cifrado
+}
+
+const mismosBytes = (a: Bytes, b: Bytes) => a.length === b.length && a.every((x, i) => x === b[i])
+
+/** ¿Está activado y sigue valiendo para la bóveda actual? */
+export async function biometriaActivada(): Promise<boolean> {
+  const [bio, registro] = await Promise.all([
+    (await bd()).get(ALMACEN, CLAVE_BIOMETRIA) as Promise<RegistroBiometria | undefined>,
+    leerRegistro(),
+  ])
+  return !!bio && !!registro && mismosBytes(bio.salBoveda, registro.sal)
+}
+
+/**
+ * Activa el desbloqueo biométrico. Pide la contraseña (para obtener la clave en bruto)
+ * y la biometría (una o dos veces, según el sistema).
+ */
+export async function activarBiometria(contrasena: string): Promise<void> {
+  const registro = await leerRegistro()
+  if (!registro) throw new Error('No hay datos guardados')
+  const bits = await derivarBits(contrasena, registro.sal, registro.iteraciones)
+  await sesionConClave(registro, await claveDesdeBits(bits)) // ¿contraseña correcta?
+
+  const salPrf = bytesAleatorios(32)
+  const { id, prf: alCrear } = await crearCredencial(salPrf)
+  const prf = alCrear ?? (await evaluarPrf(id, salPrf))
+  const envuelto = await cifrar(await claveEnvoltura(prf), bits, CONTEXTO_BIOMETRIA)
+  const bio: RegistroBiometria = { idCredencial: id, salPrf, salBoveda: registro.sal, envuelto }
+  await enCola(async () => (await bd()).put(ALMACEN, bio, CLAVE_BIOMETRIA))
+}
+
+/** Desbloquea con la biometría. Lanza si se cancela o si ya no vale (y entonces se desactiva). */
+export async function desbloquearConBiometria(): Promise<{ sesion: Sesion; estado: EstadoApp }> {
+  const bio = (await (await bd()).get(ALMACEN, CLAVE_BIOMETRIA)) as RegistroBiometria | undefined
+  const registro = await leerRegistro()
+  if (!bio || !registro) throw new BiometriaNoSoportada()
+  if (!mismosBytes(bio.salBoveda, registro.sal)) {
+    await desactivarBiometria()
+    throw new BiometriaNoSoportada()
+  }
+  const prf = await evaluarPrf(bio.idCredencial, bio.salPrf)
+  let bits: Bytes
+  try {
+    bits = await descifrar(await claveEnvoltura(prf), bio.envuelto, CONTEXTO_BIOMETRIA)
+  } catch {
+    throw new BiometriaNoSoportada()
+  }
+  const sesion = await sesionConClave(registro, await claveDesdeBits(bits))
+  const estado = await descifrarJSON<EstadoApp>(sesion.clave, registro.estado, CONTEXTO_ESTADO)
+  return { sesion, estado }
+}
+
+export async function desactivarBiometria(): Promise<void> {
+  await (await bd()).delete(ALMACEN, CLAVE_BIOMETRIA)
 }

@@ -105,3 +105,35 @@ export function deBase64(texto: string): Bytes {
   for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i)
   return bytes
 }
+
+/**
+ * Los mismos 256 bits que usa `derivarClave`, pero en bruto: hacen falta para poder
+ * guardarlos cifrados con Face ID / Windows Hello (nunca se guardan sin cifrar).
+ */
+export async function derivarBits(
+  contrasena: string,
+  sal: Bytes,
+  iteraciones: number = ITERACIONES_PBKDF2,
+): Promise<Bytes> {
+  const material = await crypto.subtle.importKey(
+    'raw',
+    codificador.encode(contrasena.normalize('NFC')),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  )
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: iteraciones },
+    material,
+    256,
+  )
+  return new Uint8Array(bits)
+}
+
+/** Clave AES-GCM (no extraíble) a partir de 256 bits en bruto. */
+export function claveDesdeBits(bits: Bytes): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', bits, { name: 'AES-GCM', length: 256 }, false, [
+    'encrypt',
+    'decrypt',
+  ])
+}

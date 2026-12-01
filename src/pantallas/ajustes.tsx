@@ -3,7 +3,14 @@ import { useApp } from '../estado/contexto'
 import { BorrarTodo } from '../componentes/borrar-todo'
 import { Categorias, Reglas } from '../componentes/categorias-ajustes'
 import { CopiasYSincronizacion } from '../componentes/copias'
-import { ContrasenaIncorrecta, LONGITUD_MINIMA_CONTRASENA } from '../seguridad/boveda'
+import {
+  ContrasenaIncorrecta,
+  LONGITUD_MINIMA_CONTRASENA,
+  activarBiometria,
+  biometriaActivada,
+  desactivarBiometria,
+} from '../seguridad/boveda'
+import { BiometriaNoSoportada, biometriaDisponible, nombreBiometria } from '../seguridad/biometria'
 import { normalizar } from '../utilidades/texto'
 
 const OPCIONES_BLOQUEO = [1, 2, 5, 10, 15, 30]
@@ -49,6 +56,7 @@ export function Ajustes() {
         <button type="button" class="boton" onClick={app.bloquear}>
           Bloquear ahora
         </button>
+        <DesbloqueoBiometrico />
       </section>
 
       <CambiarContrasena />
@@ -171,7 +179,7 @@ function CambiarContrasena() {
               setMensaje({
                 tipo: 'ok',
                 texto:
-                  'Contraseña cambiada. Las copias de seguridad antiguas siguen usando la contraseña anterior.',
+                  'Contraseña cambiada. Las copias de seguridad antiguas siguen usando la contraseña anterior. Si usabas Face ID o Windows Hello, vuelve a activarlo.',
               })
             } catch (err) {
               setMensaje({
@@ -249,5 +257,112 @@ function InfoAplicacion() {
       </dl>
       <p class="secundario">«Buscar actualización» llega en la fase 8.</p>
     </section>
+  )
+}
+
+/** Desbloquear con Face ID / Windows Hello (passkey con PRF). */
+function DesbloqueoBiometrico() {
+  const [disponible, setDisponible] = useState<boolean | null>(null)
+  const [activada, setActivada] = useState(false)
+  const [pidiendo, setPidiendo] = useState(false)
+  const [contrasena, setContrasena] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const nombre = nombreBiometria()
+
+  useEffect(() => {
+    void biometriaDisponible().then(setDisponible)
+    void biometriaActivada().then(setActivada)
+  }, [])
+
+  if (disponible === null) return null
+  if (!disponible) {
+    return <p class="secundario biometria">Este dispositivo no tiene Face ID, Touch ID ni Windows Hello disponibles.</p>
+  }
+
+  return (
+    <div class="biometria">
+      <div class="fila">
+        <span>Desbloquear con {nombre}</span>
+        <span class={activada ? 'ingreso' : 'secundario'}>{activada ? 'Activado' : 'Desactivado'}</span>
+      </div>
+      {mensaje && <p class={mensaje.ok ? 'exito' : 'error'}>{mensaje.texto}</p>}
+      {activada ? (
+        <button
+          type="button"
+          class="boton"
+          onClick={async () => {
+            await desactivarBiometria()
+            setActivada(false)
+            setMensaje({ ok: true, texto: `${nombre} desactivado. Se pedirá la contraseña.` })
+          }}
+        >
+          Desactivar
+        </button>
+      ) : pidiendo ? (
+        <form
+          class="formulario"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!contrasena) return
+            setOcupado(true)
+            setMensaje(null)
+            try {
+              await activarBiometria(contrasena)
+              setActivada(true)
+              setPidiendo(false)
+              setMensaje({ ok: true, texto: `Listo: la próxima vez podrás desbloquear con ${nombre}.` })
+            } catch (err) {
+              const nombreError = (err as Error).name
+              setMensaje({
+                ok: false,
+                texto:
+                  err instanceof ContrasenaIncorrecta
+                    ? 'Contraseña incorrecta.'
+                    : err instanceof BiometriaNoSoportada
+                      ? `Este dispositivo no permite usar ${nombre} para cifrar los datos (en iPhone hace falta iOS 18 o posterior). Si se llegó a crear una clave de acceso «Finanzas», puedes borrarla en Ajustes → Contraseñas.`
+                      : nombreError === 'NotAllowedError' || nombreError === 'AbortError'
+                        ? 'Cancelado.'
+                        : `No se ha podido activar ${nombre}.`,
+              })
+            } finally {
+              setOcupado(false)
+              setContrasena('')
+            }
+          }}
+        >
+          <p class="secundario">
+            Escribe tu contraseña una vez. Si {nombre} falla, el sistema puede ofrecer el código del
+            dispositivo: quien lo sepa podría abrir la app. La contraseña seguirá sirviendo siempre.
+          </p>
+          <input
+            type="password"
+            value={contrasena}
+            onInput={(e) => setContrasena(e.currentTarget.value)}
+            aria-label="Contraseña"
+            autocomplete="current-password"
+          />
+          <div class="botones">
+            <button type="button" class="boton" onClick={() => setPidiendo(false)} disabled={ocupado}>
+              Cancelar
+            </button>
+            <button type="submit" class="boton principal" disabled={!contrasena || ocupado}>
+              {ocupado ? 'Activando…' : `Activar ${nombre}`}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button
+          type="button"
+          class="boton"
+          onClick={() => {
+            setMensaje(null)
+            setPidiendo(true)
+          }}
+        >
+          Activar {nombre}
+        </button>
+      )}
+    </div>
   )
 }

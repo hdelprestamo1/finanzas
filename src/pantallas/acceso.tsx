@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
+import { nombreBiometria } from '../seguridad/biometria'
 import * as boveda from '../seguridad/boveda'
 import { estadoInicial, type EstadoApp } from '../estado/tipos'
 import { BorrarTodo } from '../componentes/borrar-todo'
@@ -104,9 +105,40 @@ function Desbloquear({ alAbrir, alBorrarTodo }: Omit<Props, 'modo'>) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
   const [olvidada, setOlvidada] = useState(false)
+  const [conBiometria, setConBiometria] = useState(false)
+
+  useEffect(() => {
+    void boveda.biometriaActivada().then((activa) => {
+      setConBiometria(activa)
+      // Sin teclado abierto: que se vea el botón de Face ID.
+      if (activa && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    }, () => setConBiometria(false))
+  }, [])
+
+  // Face ID / Windows Hello: el sistema solo lo permite tras tocar un botón.
+  async function usarBiometria() {
+    setOcupado(true)
+    setError('')
+    try {
+      const { sesion, estado } = await boveda.desbloquearConBiometria()
+      alAbrir(sesion, estado)
+    } catch (e) {
+      const cancelado = (e as Error).name === 'NotAllowedError' || (e as Error).name === 'AbortError'
+      if (!cancelado) {
+        setError(`No se ha podido usar ${nombreBiometria()}. Escribe tu contraseña.`)
+        setConBiometria(await boveda.biometriaActivada())
+      }
+      setOcupado(false)
+    }
+  }
 
   return (
     <>
+      {conBiometria && (
+        <button type="button" class="boton principal boton-biometria" onClick={usarBiometria} disabled={ocupado}>
+          {ocupado ? 'Abriendo…' : `Desbloquear con ${nombreBiometria()}`}
+        </button>
+      )}
       <form
         class="formulario"
         onSubmit={async (e) => {
