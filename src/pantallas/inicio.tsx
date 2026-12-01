@@ -11,6 +11,7 @@ import { personasConSaldo } from '../deudas/saldos'
 import { PreguntasEmparejado } from '../componentes/preguntas-emparejado'
 import { AvatarPersona } from '../componentes/personas'
 import { TextoSaldo } from './deudas'
+import { AvisoCopia } from '../componentes/aviso-copia'
 
 const TOP_CATEGORIAS = 5
 const MAX_PERSONAS_INICIO = 4
@@ -157,7 +158,7 @@ export function Inicio() {
 
       <PendientesInicio />
 
-      <p class="secundario nota-fases">El aviso de copia de seguridad llega en la fase 7.</p>
+      <AvisoCopia />
     </>
   )
 }

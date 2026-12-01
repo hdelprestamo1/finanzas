@@ -12,7 +12,9 @@ import {
   type Cifrado,
   ErrorDescifrado,
   ITERACIONES_PBKDF2,
+  aBase64,
   cifrarJSON,
+  deBase64,
   derivarClave,
   descifrarJSON,
   generarSal,
@@ -169,4 +171,147 @@ export async function cambiarContrasena(
 /** Borra todos los datos de la app en este dispositivo. Irreversible. */
 export function borrarTodo(): Promise<void> {
   return enCola(async () => (await bd()).clear(ALMACEN))
+}
+
+// --- Copias de seguridad y sincronización (§11) -------------------------------------
+//
+// Archivo .finanzas (texto JSON): el estado completo cifrado con la MISMA contraseña.
+// Lleva su sal y su verificador para poder abrirlo en otro dispositivo. Solo la fecha
+// y el tipo de dispositivo van sin cifrar.
+
+const CONTEXTO_COPIA = 'finanzas/copia/v1'
+
+export interface ArchivoCopia {
+  formato: 'finanzas-copia'
+  version: 1
+  creado: string
+  dispositivo: string
+  sal: string
+  iteraciones: number
+  verificador: { iv: string; datos: string }
+  datos: { iv: string; datos: string }
+}
+
+export class CopiaNoValida extends Error {
+  constructor() {
+    super('Este archivo no es una copia de Finanzas')
+    this.name = 'CopiaNoValida'
+  }
+}
+
+/** La copia se hizo con otra clave: hace falta la contraseña para abrirla. */
+export class NecesitaContrasena extends Error {
+  constructor() {
+    super('Hace falta la contraseña de esta copia')
+    this.name = 'NecesitaContrasena'
+  }
+}
+
+const aTexto = (c: Cifrado) => ({ iv: aBase64(c.iv), datos: aBase64(c.datos) })
+const deTexto = (c: { iv: string; datos: string }): Cifrado => ({ iv: deBase64(c.iv), datos: deBase64(c.datos) })
+
+export async function cifrarCopia(
+  sesion: Sesion,
+  estado: EstadoApp,
+  dispositivo: string,
+  creado: string,
+): Promise<string> {
+  const archivo: ArchivoCopia = {
+    formato: 'finanzas-copia',
+    version: 1,
+    creado,
+    dispositivo,
+    sal: aBase64(sesion.sal),
+    iteraciones: sesion.iteraciones,
+    verificador: aTexto(sesion.verificador),
+    datos: aTexto(await cifrarJSON(sesion.clave, estado, CONTEXTO_COPIA)),
+  }
+  return JSON.stringify(archivo)
+}
+
+export function leerCopia(texto: string): ArchivoCopia {
+  let a: Partial<ArchivoCopia>
+  try {
+    a = JSON.parse(texto) as Partial<ArchivoCopia>
+  } catch {
+    throw new CopiaNoValida()
+  }
+  if (
+    a?.formato !== 'finanzas-copia' ||
+    a.version !== 1 ||
+    typeof a.sal !== 'string' ||
+    typeof a.iteraciones !== 'number' ||
+    !a.verificador?.iv ||
+    !a.datos?.iv
+  ) {
+    throw new CopiaNoValida()
+  }
+  return a as ArchivoCopia
+}
+
+/** ¿La copia usa la misma clave que la sesión abierta? (entonces no hace falta contraseña) */
+export function mismaClave(archivo: ArchivoCopia, sesion: Sesion): boolean {
+  return archivo.sal === aBase64(sesion.sal) && archivo.iteraciones === sesion.iteraciones
+}
+
+/**
+ * Descifra una copia. Con la misma clave que la sesión no necesita contraseña; si no,
+ * lanza NecesitaContrasena (o ContrasenaIncorrecta si la que se da no sirve).
+ */
+export async function abrirCopia(
+  archivo: ArchivoCopia,
+  sesion: Sesion,
+  contrasena?: string,
+): Promise<EstadoApp> {
+  let clave: CryptoKey
+  if (mismaClave(archivo, sesion)) clave = sesion.clave
+  else if (contrasena === undefined) throw new NecesitaContrasena()
+  else {
+    const registro = registroDeArchivo(archivo)
+    clave = (await abrirSesion(registro, contrasena)).clave
+  }
+  try {
+    return await descifrarJSON<EstadoApp>(clave, deTexto(archivo.datos), CONTEXTO_COPIA)
+  } catch (e) {
+    if (e instanceof ErrorDescifrado) throw new ContrasenaIncorrecta()
+    throw e
+  }
+}
+
+/**
+ * Pasa los datos de este dispositivo a la clave de la copia (misma contraseña, otra sal),
+ * para que a partir de ahora las copias de los dos dispositivos se abran sin contraseña.
+ */
+export async function adoptarClaveDeCopia(
+  archivo: ArchivoCopia,
+  contrasena: string,
+  estado: EstadoApp,
+): Promise<Sesion> {
+  const sesion = await abrirSesion(registroDeArchivo(archivo), contrasena)
+  await enCola(async () => escribirRegistro(await registroDe(sesion, estado)))
+  return sesion
+}
+
+function registroDeArchivo(archivo: ArchivoCopia): RegistroBoveda {
+  return {
+    version: 1,
+    sal: deBase64(archivo.sal),
+    iteraciones: archivo.iteraciones,
+    verificador: deTexto(archivo.verificador),
+    estado: deTexto(archivo.datos),
+  }
+}
+
+// --- Datos no secretos de la sincronización (carpeta elegida en el ordenador) --------
+
+const CLAVE_CARPETA = 'carpeta-sincronizacion'
+
+export async function guardarCarpeta(carpeta: unknown | null): Promise<void> {
+  const db = await bd()
+  if (carpeta === null) await db.delete(ALMACEN, CLAVE_CARPETA)
+  else await db.put(ALMACEN, carpeta, CLAVE_CARPETA)
+}
+
+export async function leerCarpeta<T>(): Promise<T | undefined> {
+  return (await bd()).get(ALMACEN, CLAVE_CARPETA) as Promise<T | undefined>
 }

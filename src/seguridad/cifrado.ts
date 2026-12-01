@@ -89,3 +89,19 @@ export async function cifrarJSON(clave: CryptoKey, valor: unknown, contexto: str
 export async function descifrarJSON<T>(clave: CryptoKey, cifrado: Cifrado, contexto: string): Promise<T> {
   return JSON.parse(decodificador.decode(await descifrar(clave, cifrado, contexto))) as T
 }
+
+/** Bytes → base64 (para guardar en archivos de texto). */
+export function aBase64(bytes: Bytes): string {
+  let binario = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  }
+  return btoa(binario)
+}
+
+export function deBase64(texto: string): Bytes {
+  const binario = atob(texto)
+  const bytes = new Uint8Array(binario.length)
+  for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i)
+  return bytes
+}

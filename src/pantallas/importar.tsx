@@ -9,6 +9,7 @@ import {
 import { NOMBRE_TIPO, euros, eurosConSigno, fechaCorta } from '../utilidades/formato'
 import { categoriasPropuestas, importarExtracto } from '../categorias/operaciones'
 import { PreguntasEmparejado } from '../componentes/preguntas-emparejado'
+import { RecordatorioCopia } from '../componentes/aviso-copia'
 import { leerVcard } from '../personas/vcard'
 import { importarContactos } from '../personas/operaciones'
 
@@ -91,9 +92,7 @@ export function Importar() {
               {paso.nuevos} {paso.nuevos === 1 ? 'movimiento nuevo' : 'movimientos nuevos'}
               {paso.duplicados > 0 && ` · ${paso.duplicados} ya estaban importados`}.
             </p>
-            <div class="aviso aviso-info">
-              Recuerda exportar una <strong>copia de seguridad</strong> (llega en la fase 7).
-            </div>
+            <RecordatorioCopia />
             <div class="botones">
               <a class="boton" href="#/movimientos">
                 Ver movimientos

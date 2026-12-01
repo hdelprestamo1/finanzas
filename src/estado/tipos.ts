@@ -10,6 +10,8 @@ export type TipoMovimiento =
   | 'otro' // prefijo desconocido con importe positivo
 
 export interface Movimiento {
+  /** Fecha ISO de su último cambio (para fusionar dispositivos: gana el más reciente). */
+  modificado?: string
   id: string
   fecha: string // aaaa-mm-dd (fecha de operación; el extracto no trae hora)
   fechaValor: string
@@ -29,6 +31,8 @@ export interface Movimiento {
 }
 
 export interface Categoria {
+  /** Fecha ISO de su último cambio (para fusionar dispositivos: gana el más reciente). */
+  modificado?: string
   id: string
   nombre: string
   tipo: 'gasto' | 'ingreso' | 'ambos'
@@ -37,6 +41,8 @@ export interface Categoria {
 }
 
 export interface ReglaCategoria {
+  /** Fecha ISO de su último cambio (para fusionar dispositivos: gana el más reciente). */
+  modificado?: string
   id: string
   campo: 'comercio' | 'concepto'
   contiene: string
@@ -45,6 +51,8 @@ export interface ReglaCategoria {
 }
 
 export interface Persona {
+  /** Fecha ISO de su último cambio (para fusionar dispositivos: gana el más reciente). */
+  modificado?: string
   id: string
   nombre: string
   telefonos: string[]
@@ -54,6 +62,8 @@ export interface Persona {
 }
 
 export interface Deuda {
+  /** Fecha ISO de su último cambio (para fusionar dispositivos: gana el más reciente). */
+  modificado?: string
   id: string
   personaId: string
   direccion: 'me_debe' | 'le_debo'
@@ -64,6 +74,8 @@ export interface Deuda {
 }
 
 export interface Pago {
+  /** Fecha ISO de su último cambio (para fusionar dispositivos: gana el más reciente). */
+  modificado?: string
   id: string
   personaId: string
   movimientoId?: string
@@ -73,6 +85,8 @@ export interface Pago {
 }
 
 export interface Importacion {
+  /** Fecha ISO de su último cambio (para fusionar dispositivos: gana el más reciente). */
+  modificado?: string
   id: string
   fecha: string
   nombreArchivo: string
@@ -86,6 +100,8 @@ export interface Importacion {
 }
 
 export interface Ajustes {
+  /** Fecha ISO de su último cambio (para fusionar dispositivos: gana el más reciente). */
+  modificado?: string
   /** Cómo aparece el usuario en los textos de Bizum; nunca se toma como contraparte. */
   miNombre: string[]
   /** Minutos de inactividad (o en segundo plano) antes de bloquear. */
@@ -112,6 +128,11 @@ export interface EstadoApp {
   descartados?: string[]
   /** Puestas al día ya aplicadas a estos datos (ver estado/migraciones.ts). */
   migraciones?: string[]
+  /**
+   * Elementos borrados: "coleccion:id" → fecha ISO del borrado. Al fusionar con otro
+   * dispositivo evita que lo borrado aquí reaparezca (ver copias/fusion.ts).
+   */
+  borrados?: Record<string, string>
 }
 
 export const MINUTOS_BLOQUEO_POR_DEFECTO = 5

@@ -8,7 +8,9 @@ import { Importar } from './pantallas/importar'
 import { Ajustes } from './pantallas/ajustes'
 import { Acceso } from './pantallas/acceso'
 import { Icono, type NombreIcono } from './componentes/iconos'
-import { Contexto, useApp, type ContextoApp } from './estado/contexto'
+import { Contexto, tipoDispositivo, useApp, type ContextoApp } from './estado/contexto'
+import { diferencias, fusionarEstados, sellar } from './copias/fusion'
+import { ProveedorSincronizacion } from './copias/sincronizacion'
 import type { EstadoApp } from './estado/tipos'
 import * as boveda from './seguridad/boveda'
 import { actualizarDatos } from './estado/migraciones'
@@ -35,7 +37,7 @@ type Fase =
   | { tipo: 'error'; mensaje: string }
   | { tipo: 'crear' }
   | { tipo: 'desbloquear' }
-  | { tipo: 'abierta'; estado: EstadoApp }
+  | { tipo: 'abierta'; estado: EstadoApp; cambios: number }
 
 export function App() {
   const [fase, setFase] = useState<Fase>({ tipo: 'cargando' })
@@ -61,7 +63,7 @@ export function App() {
     const { estado: nuevoEstado, cambiado: cambia } = actualizarDatos(leido)
     sesion.current = nuevaSesion
     estado.current = nuevoEstado
-    setFase({ tipo: 'abierta', estado: nuevoEstado })
+    setFase({ tipo: 'abierta', estado: nuevoEstado, cambios: 0 })
     if (cambia) void boveda.guardarEstado(nuevaSesion, nuevoEstado)
   }, [])
 
@@ -74,14 +76,69 @@ export function App() {
 
   const contexto = useMemo<ContextoApp | null>(() => {
     if (fase.tipo !== 'abierta') return null
+
+    const guardar = async (nuevo: EstadoApp, esCambioDelUsuario: boolean) => {
+      if (!sesion.current) throw new Error('La app está bloqueada')
+      estado.current = nuevo
+      setFase((f) =>
+        f.tipo === 'abierta'
+          ? { tipo: 'abierta', estado: nuevo, cambios: f.cambios + (esCambioDelUsuario ? 1 : 0) }
+          : f,
+      )
+      await boveda.guardarEstado(sesion.current, nuevo)
+    }
+    const actual = () => {
+      if (!sesion.current || !estado.current) throw new Error('La app está bloqueada')
+      return { sesion: sesion.current, estado: estado.current }
+    }
+
     return {
       estado: fase.estado,
+      cambios: fase.cambios,
       async actualizar(cambio) {
-        if (!sesion.current || !estado.current) throw new Error('La app está bloqueada')
-        const nuevo = cambio(estado.current)
-        estado.current = nuevo
-        setFase({ tipo: 'abierta', estado: nuevo })
-        await boveda.guardarEstado(sesion.current, nuevo)
+        const { estado: anterior } = actual()
+        // Sello con la hora: permite fusionar con otro dispositivo (gana lo más reciente).
+        await guardar(sellar(anterior, cambio(anterior), new Date().toISOString()), true)
+      },
+      copias: {
+        async exportar() {
+          const { sesion: s, estado: e } = actual()
+          const ahora = new Date()
+          const conFecha = { ...e, ultimaCopia: ahora.toISOString() }
+          const texto = await boveda.cifrarCopia(s, conFecha, tipoDispositivo(), ahora.toISOString())
+          await guardar(conFecha, false)
+          const p = (n: number) => String(n).padStart(2, '0')
+          const sello = `${ahora.getFullYear()}-${p(ahora.getMonth() + 1)}-${p(ahora.getDate())}-${p(ahora.getHours())}${p(ahora.getMinutes())}`
+          return { nombre: `finanzas-${tipoDispositivo()}-${sello}.finanzas`, texto }
+        },
+        async cifrar() {
+          const { sesion: s, estado: e } = actual()
+          return boveda.cifrarCopia(s, e, tipoDispositivo(), new Date().toISOString())
+        },
+        async abrir(texto, contrasena) {
+          const { sesion: s, estado: e } = actual()
+          const archivo = boveda.leerCopia(texto)
+          const remoto = await boveda.abrirCopia(archivo, s, contrasena)
+          // Con la contraseña correcta, este dispositivo pasa a usar la misma clave que la
+          // copia: las siguientes sincronizaciones ya no la pedirán.
+          if (contrasena !== undefined && !boveda.mismaClave(archivo, s)) {
+            sesion.current = await boveda.adoptarClaveDeCopia(archivo, contrasena, e)
+          }
+          return { archivo, estado: actualizarDatos(remoto).estado }
+        },
+        async fusionar(copia) {
+          const { estado: e } = actual()
+          const fusionado = fusionarEstados(e, copia.estado)
+          await guardar(fusionado, false)
+          return diferencias(e, fusionado)
+        },
+        async reemplazar(copia) {
+          await guardar(copia.estado, false)
+        },
+        async marcarCopia(fecha) {
+          const { estado: e } = actual()
+          await guardar({ ...e, ultimaCopia: fecha }, false)
+        },
       },
       bloquear,
       async cambiarContrasena(actual, nueva) {
@@ -121,7 +178,9 @@ export function App() {
     case 'abierta':
       return (
         <Contexto.Provider value={contexto}>
-          <Principal />
+          <ProveedorSincronizacion>
+            <Principal />
+          </ProveedorSincronizacion>
         </Contexto.Provider>
       )
   }

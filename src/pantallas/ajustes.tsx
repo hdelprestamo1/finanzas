@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { useApp } from '../estado/contexto'
 import { BorrarTodo } from '../componentes/borrar-todo'
 import { Categorias, Reglas } from '../componentes/categorias-ajustes'
+import { CopiasYSincronizacion } from '../componentes/copias'
 import { ContrasenaIncorrecta, LONGITUD_MINIMA_CONTRASENA } from '../seguridad/boveda'
 import { normalizar } from '../utilidades/texto'
 
@@ -13,6 +14,8 @@ export function Ajustes() {
   return (
     <>
       <MiNombre />
+
+      <CopiasYSincronizacion />
 
       <Categorias />
 
@@ -244,7 +247,7 @@ function InfoAplicacion() {
         <dt>Almacenamiento persistente</dt>
         <dd>{persistente === null ? '…' : persistente ? 'Concedido' : 'No concedido'}</dd>
       </dl>
-      <p class="secundario">Copias de seguridad y «Buscar actualización» llegan en fases posteriores.</p>
+      <p class="secundario">«Buscar actualización» llega en la fase 8.</p>
     </section>
   )
 }
