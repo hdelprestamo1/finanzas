@@ -1700,54 +1700,6 @@ input[type='date']::-webkit-calendar-picker-indicator {
   font-size: 0.82rem;
 }
 
-.zona-desplazable {
-  touch-action: pan-y; /* el scroll vertical sigue siendo de la página */
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.zona-desplazable:active {
-  cursor: grabbing;
-}
-
-.navegacion-saldo {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.35rem;
-}
-
-.navegacion-saldo .boton-icono {
-  margin: 0;
-  width: 2rem;
-  height: 2rem;
-  font-size: 1.3rem;
-}
-
-.pista-saldo {
-  position: relative;
-  flex: 1;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--superficie-3);
-}
-
-.pulgar-saldo {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  min-width: 8px;
-  border-radius: 999px;
-  background: var(--acento);
-}
-
-.ayuda.centrada {
-  display: block;
-  text-align: center;
-  margin-top: 0.25rem;
-}
-
 .cifra-grafica span.ingreso,
 .cifra-grafica span.gasto {
   font-weight: 600;
@@ -1907,4 +1859,30 @@ input[type='date']::-webkit-calendar-picker-indicator {
 .boton-biometria {
   width: 100%;
   padding: 0.9rem;
+}
+
+.navegacion-saldo {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+/* Barrita de cada categoría bajo el donut (proporcional a la mayor) */
+.leyenda li {
+  row-gap: 0.35rem;
+}
+
+.leyenda-barra {
+  grid-column: 2 / -1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--superficie-3);
+  overflow: hidden;
+}
+
+.leyenda-barra span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
 }
