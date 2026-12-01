@@ -12,6 +12,7 @@ import {
 } from '../seguridad/boveda'
 import { BiometriaNoSoportada, biometriaDisponible, nombreBiometria } from '../seguridad/biometria'
 import { normalizar } from '../utilidades/texto'
+import { actualizarAhora, buscarActualizacion, type ResultadoBusqueda } from '../actualizaciones'
 
 const OPCIONES_BLOQUEO = [1, 2, 5, 10, 15, 30]
 
@@ -255,7 +256,7 @@ function InfoAplicacion() {
         <dt>Almacenamiento persistente</dt>
         <dd>{persistente === null ? '…' : persistente ? 'Concedido' : 'No concedido'}</dd>
       </dl>
-      <p class="secundario">«Buscar actualización» llega en la fase 8.</p>
+      <BuscarActualizacion />
     </section>
   )
 }
@@ -361,6 +362,63 @@ function DesbloqueoBiometrico() {
           }}
         >
           Activar {nombre}
+        </button>
+      )}
+    </div>
+  )
+}
+
+type EstadoActualizacion =
+  | { tipo: 'inicio' }
+  | { tipo: 'buscando' }
+  | ResultadoBusqueda
+  | { tipo: 'actualizando'; version: string }
+  | { tipo: 'error'; version: string; mensaje: string }
+
+/** «Buscar actualización» / «Actualizar ahora» (§6). Nunca se actualiza sola. */
+function BuscarActualizacion() {
+  const [estado, setEstado] = useState<EstadoActualizacion>({ tipo: 'inicio' })
+
+  const buscar = async () => {
+    setEstado({ tipo: 'buscando' })
+    setEstado(await buscarActualizacion())
+  }
+  const actualizar = async (version: string) => {
+    setEstado({ tipo: 'actualizando', version })
+    try {
+      await actualizarAhora() // recarga la página al terminar
+    } catch (e) {
+      setEstado({ tipo: 'error', version, mensaje: (e as Error).message })
+    }
+  }
+
+  return (
+    <div class="actualizacion">
+      {estado.tipo === 'al-dia' && <p class="exito">Tienes la última versión.</p>}
+      {estado.tipo === 'sin-conexion' && (
+        <p class="error">No se ha podido comprobar. ¿Tienes conexión a internet?</p>
+      )}
+      {estado.tipo === 'nueva' && (
+        <p>
+          Hay una versión nueva: <strong>{estado.version}</strong>. Tus datos no cambian al
+          actualizar.
+        </p>
+      )}
+      {estado.tipo === 'actualizando' && <p class="secundario">Descargando la versión {estado.version}…</p>}
+      {estado.tipo === 'error' && <p class="error">{estado.mensaje}. Inténtalo de nuevo.</p>}
+
+      {estado.tipo === 'nueva' || estado.tipo === 'error' ? (
+        <button type="button" class="boton principal" onClick={() => void actualizar(estado.version)}>
+          Actualizar ahora
+        </button>
+      ) : (
+        <button
+          type="button"
+          class="boton"
+          disabled={estado.tipo === 'buscando' || estado.tipo === 'actualizando'}
+          onClick={() => void buscar()}
+        >
+          {estado.tipo === 'buscando' ? 'Buscando…' : 'Buscar actualización'}
         </button>
       )}
     </div>

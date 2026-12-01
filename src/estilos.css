@@ -1886,3 +1886,17 @@ input[type='date']::-webkit-calendar-picker-indicator {
   height: 100%;
   border-radius: 999px;
 }
+
+/* Actualizaciones */
+.actualizacion {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.actualizacion p {
+  margin: 0;
+  font-size: 0.92rem;
+}

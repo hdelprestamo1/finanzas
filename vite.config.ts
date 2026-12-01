@@ -44,6 +44,17 @@ function cspPlugin(): Plugin {
   }
 }
 
+/** version.json: lo consulta «Buscar actualización» (no se precachea: se pide a la red). */
+function versionPlugin(): Plugin {
+  return {
+    name: 'finanzas-version',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version }) })
+    },
+  }
+}
+
 export default defineConfig({
   base: BASE,
   define: {
@@ -56,6 +67,7 @@ export default defineConfig({
   plugins: [
     preact(),
     cspPlugin(),
+    versionPlugin(),
     VitePWA({
       // Actualizaciones solo bajo demanda (§6): el SW nuevo queda en espera.
       registerType: 'prompt',
@@ -86,6 +98,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Sin caché en tiempo de ejecución de otros orígenes: no hay peticiones externas.
         runtimeCaching: [],
+        // Guardia: una versión nueva solo se instala si el usuario lo pide (ver el archivo).
+        importScripts: ['guardia-actualizacion.js'],
       },
     }),
   ],
