@@ -1,7 +1,7 @@
 // Puesta al día de los datos al desbloquear: cambios de versiones nuevas que deben
 // aplicarse a datos guardados con versiones anteriores.
 import type { EstadoApp } from './tipos'
-import { categoriasPorDefecto, CAT } from '../categorias/porDefecto'
+import { categoriasPorDefecto, CAT, COLORES_ANTERIORES } from '../categorias/porDefecto'
 import { reclasificar } from '../categorias/clasificar'
 import { ordenarPorCadena } from '../importador/orden'
 
@@ -24,6 +24,21 @@ export function actualizarDatos(estado: EstadoApp): { estado: EstadoApp; cambiad
     const ancla = e.categorias.find((c) => c.id === nueva.despuesDe)
     const orden = ancla ? ancla.orden + 0.5 : Math.max(0, ...e.categorias.map((c) => c.orden)) + 1
     e = { ...e, categorias: [...e.categorias, { ...plantilla, orden }] }
+  }
+  // Paleta nueva (v0.8.1): solo cambia los colores que siguen siendo los de fábrica antiguos.
+  if (!hechas.has('paleta-v2')) {
+    hechas.add('paleta-v2')
+    cambiado = true
+    const nuevos = new Map(categoriasPorDefecto().map((c) => [c.id, c.color]))
+    const ahora = new Date().toISOString()
+    e = {
+      ...e,
+      categorias: e.categorias.map((c) => {
+        const antiguo = COLORES_ANTERIORES[c.id]
+        const nuevo = nuevos.get(c.id)
+        return antiguo && nuevo && c.color.toLowerCase() === antiguo ? { ...c, color: nuevo, modificado: ahora } : c
+      }),
+    }
   }
   if (cambiado) e = { ...e, migraciones: [...hechas] }
 

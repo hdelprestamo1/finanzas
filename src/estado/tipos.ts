@@ -148,6 +148,6 @@ export function estadoInicial(): EstadoApp {
     deudas: [],
     pagos: [],
     importaciones: [],
-    migraciones: ['categoria-deporte'], // ya nace con las categorías actuales
+    migraciones: ['categoria-deporte', 'paleta-v2'], // ya nace con las categorías y colores actuales
   }
 }

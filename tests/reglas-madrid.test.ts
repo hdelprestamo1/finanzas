@@ -92,7 +92,7 @@ describe('puesta al día de datos antiguos', () => {
     expect(cambiado).toBe(true)
     expect(estado.categorias.some((c) => c.id === 'deporte')).toBe(true)
     expect(estado.movimientos[0]!.categoriaId).toBe('deporte')
-    expect(estado.migraciones).toEqual(['categoria-deporte'])
+    expect(estado.migraciones).toEqual(['categoria-deporte', 'paleta-v2'])
   })
 
   it('no vuelve a crearla si el usuario la borra', () => {
@@ -132,5 +132,28 @@ describe('series para las gráficas', () => {
   it('meses con datos: no muestra meses anteriores al primer movimiento', () => {
     expect(mesesConDatos([m('2026-10-24', 1)], '2026-11', 12)).toEqual(['2026-10', '2026-11'])
     expect(mesesConDatos([m('2024-01-01', 1)], '2026-11', 12)).toHaveLength(12)
+  })
+})
+
+describe('paleta nueva (v0.8.1)', () => {
+  it('cambia los colores de fábrica antiguos y respeta los elegidos por el usuario', async () => {
+    const { COLORES_ANTERIORES, categoriasPorDefecto } = await import('../src/categorias/porDefecto')
+    const nuevos = new Map(categoriasPorDefecto().map((c) => [c.id, c.color]))
+    const e = estadoInicial()
+    const antiguo: EstadoApp = {
+      ...e,
+      migraciones: ['categoria-deporte'],
+      categorias: e.categorias.map((c) =>
+        c.id === 'ocio' ? { ...c, color: '#123456' } : { ...c, color: COLORES_ANTERIORES[c.id]!.toUpperCase() },
+      ),
+    }
+    const { estado } = actualizarDatos(antiguo)
+    const color = (id: string) => estado.categorias.find((c) => c.id === id)!.color
+    expect(color('supermercado')).toBe(nuevos.get('supermercado'))
+    expect(color('bizum-enviado')).toBe(nuevos.get('bizum-enviado'))
+    expect(color('ocio')).toBe('#123456') // lo cambió el usuario: se respeta
+    expect(estado.migraciones).toContain('paleta-v2')
+    // Una segunda vez no vuelve a tocar nada.
+    expect(actualizarDatos(estado).cambiado).toBe(false)
   })
 })
