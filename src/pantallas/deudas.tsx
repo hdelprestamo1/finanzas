@@ -132,7 +132,7 @@ function BizumSinAsignar() {
           <li key={m.id} class="bizum-sin-asignar">
             <div class="fila-bizum">
               <div class="mov-texto">
-                <span class="mov-concepto">{m.textoLibre ?? 'Sin texto'}</span>
+                <span class="mov-concepto">{m.textoLibre ?? (m.nombreEnConcepto ? m.concepto : 'Sin texto')}</span>
                 <span class="mov-detalle">{fechaCorta(m.fecha)}</span>
               </div>
               <span class="mov-importe">{eurosConSigno(m.importe)}</span>

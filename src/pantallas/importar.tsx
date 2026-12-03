@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact'
 import { useApp } from '../estado/contexto'
 import {
   ErrorImportacion,
-  kutxabankExcel,
+  extractoBancario,
   preverImportacion,
   type PrevisionImportacion,
 } from '../importador'
@@ -22,7 +22,7 @@ type Paso =
   | { tipo: 'guardando' }
   | { tipo: 'hecho'; nuevos: number; duplicados: number }
 
-const fuente = kutxabankExcel
+const fuente = extractoBancario
 
 /**
  * Importar extractos y contactos. Va al principio de Ajustes; `resto` (el resto de ajustes)
@@ -45,7 +45,7 @@ export function Importar({ resto }: { resto?: ComponentChildren }) {
         mensaje:
           err instanceof ErrorImportacion
             ? err.message
-            : 'No se ha podido leer el archivo. ¿Es el Excel de movimientos de Kutxabank?',
+            : 'No se ha podido leer el archivo. ¿Es el Excel de movimientos del banco?',
       })
     }
   }
@@ -129,11 +129,13 @@ export function Importar({ resto }: { resto?: ComponentChildren }) {
 function ElegirArchivo({ alElegir }: { alElegir: (archivo: File) => void }) {
   return (
     <section class="tarjeta">
-      <h2>Extracto de Kutxabank</h2>
+      <h2>Extracto del banco</h2>
       <p class="secundario">
-        Descarga los movimientos en <strong>Excel</strong> desde la web de Kutxabank
-        (archivo <code>movimientos_N.xls</code>) y elígelo aquí. Mejor periodos de días
-        completos. El archivo se lee en este dispositivo y no se guarda.
+        Descarga los movimientos en <strong>Excel</strong> desde la web de tu banco y elígelo
+        aquí. Se reconocen el de Kutxabank (<code>movimientos_N.xls</code>) y el de columnas
+        «Fecha contable, Fecha valor, Descripción, Importe, Saldo»
+        (<code>Movimientos_dd_mm_aaaa.xlsx</code>). Mejor periodos de días completos. El
+        archivo se lee en este dispositivo y no se guarda.
       </p>
       <label class="boton principal selector-archivo">
         Elegir archivo

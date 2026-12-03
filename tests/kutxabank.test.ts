@@ -148,7 +148,7 @@ describe('parsearFilasKutxabank: casos límite', () => {
 
   it('error claro si no hay cabeceras', () => {
     expect(() => parsearFilasKutxabank([['hola'], ['adios']])).toThrow(ErrorImportacion)
-    expect(() => parsearFilasKutxabank([['hola']])).toThrow(/no parece un extracto de Kutxabank/)
+    expect(() => parsearFilasKutxabank([['hola']])).toThrow(/no parece un extracto de movimientos compatible/)
   })
 
   it('error si no hay movimientos', () => {

@@ -45,7 +45,7 @@ export function parsearFilasKutxabank(filas: Fila[]): ExtractoLeido {
   const cabecera = buscarCabecera(filas)
   if (!cabecera) {
     throw new ErrorImportacion(
-      `Este archivo no parece un extracto de Kutxabank: no se encuentran las columnas fecha, concepto, fecha valor, importe y saldo (filas leídas: ${filas.length}).`,
+      `Este archivo no parece un extracto de movimientos compatible: no se encuentran las columnas de fecha, concepto, importe y saldo (filas leídas: ${filas.length}). Por ahora se admiten el Excel de Kutxabank y el de columnas «Fecha contable, Fecha valor, Descripción, Importe, Saldo».`,
     )
   }
   const { fila: filaCabecera, columnas } = cabecera
@@ -60,6 +60,14 @@ export function parsearFilasKutxabank(filas: Fila[]): ExtractoLeido {
     movimientos.push(leerMovimiento(fila, columnas, i + 1))
   }
 
+  return construirExtracto(movimientos)
+}
+
+/**
+ * Comprueba la cadena de saldos (movimientos de más antiguo a más reciente) y calcula el
+ * resumen del extracto. Común a todos los formatos de banco.
+ */
+export function construirExtracto(movimientos: MovimientoLeido[]): ExtractoLeido {
   if (movimientos.length === 0) {
     throw new ErrorImportacion('El extracto no contiene movimientos.')
   }
