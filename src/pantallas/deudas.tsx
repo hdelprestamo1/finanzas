@@ -1,18 +1,20 @@
 import { useMemo, useState } from 'preact/hooks'
 import { useApp } from '../estado/contexto'
 import type { Deuda, Persona } from '../estado/tipos'
-import { historialPersona, personasConSaldo, saldoPersona } from '../deudas/saldos'
+import { desglosePersona, historialPersona, personasConSaldo, saldoPersona } from '../deudas/saldos'
 import { bizumEnviadosSinAsignar, DIAS_BIZUM_SIN_ASIGNAR } from '../deudas/emparejado'
 import {
   crearDeuda,
+  crearDeudasGrupo,
   descartarMovimiento,
   eliminarDeuda,
   eliminarPago,
   marcarSaldada,
+  repartirImporte,
 } from '../deudas/operaciones'
 import { agregarAlias, quitarAlias, renombrarPersona } from '../personas/operaciones'
 import { AsignarPersona, AvatarPersona, SelectorPersona } from '../componentes/personas'
-import { PreguntasEmparejado } from '../componentes/preguntas-emparejado'
+import { TarjetaGrupo, TarjetaPregunta, usePreguntas } from '../componentes/preguntas-emparejado'
 import { euros, eurosConSigno, fechaCorta } from '../utilidades/formato'
 import { hoyISO, leerImporteUsuario } from '../utilidades/importe'
 
@@ -39,7 +41,7 @@ export function Deudas() {
       <NuevaDeuda
         personaId={vista.personaId}
         alCancelar={() => irA(vista.personaId ? { tipo: 'persona', id: vista.personaId } : { tipo: 'lista' })}
-        alGuardar={(personaId) => irA({ tipo: 'persona', id: personaId })}
+        alGuardar={(personaId) => irA(personaId ? { tipo: 'persona', id: personaId } : { tipo: 'lista' })}
       />
     )
   }
@@ -83,7 +85,7 @@ function ListaDeudas(props: { alAbrir: (id: string) => void; alNuevaDeuda: () =>
         Nueva deuda
       </button>
 
-      <PreguntasEmparejado />
+      <Coincidencias />
 
       <section class="tarjeta">
         <h2>Pendientes</h2>
@@ -114,6 +116,43 @@ function ListaDeudas(props: { alAbrir: (id: string) => void; alNuevaDeuda: () =>
         <SelectorPersona alElegir={(p) => props.alAbrir(p.id)} />
       </section>
     </>
+  )
+}
+
+/**
+ * Botón «Asignar coincidencias»: abre la lista de Bizum que se parecen a alguna deuda
+ * (concepto, importe, fecha, nombre). Nada se asigna sin pulsar.
+ */
+function Coincidencias() {
+  const { grupos, preguntas, total } = usePreguntas()
+  const [abierto, setAbierto] = useState(false)
+  if (total === 0) return null
+  if (!abierto) {
+    return (
+      <button type="button" class="boton boton-ancho" onClick={() => setAbierto(true)}>
+        Asignar coincidencias ({total})
+      </button>
+    )
+  }
+  return (
+    <section class="tarjeta pregunta-emparejado coincidencias">
+      <div class="titulo-con-filtro">
+        <h2>Coincidencias detectadas</h2>
+        <button type="button" class="enlace" onClick={() => setAbierto(false)}>
+          Cerrar
+        </button>
+      </div>
+      <p class="secundario">
+        Bizum que se parecen a tus deudas por el concepto, el importe o la fecha. Revísalos: no se
+        asigna nada hasta que lo confirmas.
+      </p>
+      {grupos.map((g) => (
+        <TarjetaGrupo key={g.grupoId + g.movimientos.length} pregunta={g} />
+      ))}
+      {preguntas.map((p) => (
+        <TarjetaPregunta key={p.movimiento.id} pregunta={p} />
+      ))}
+    </section>
   )
 }
 
@@ -170,6 +209,7 @@ function FichaPersona(props: { id: string; alVolver: () => void; alNuevaDeuda: (
   if (!persona) return null
 
   const saldo = saldoPersona(app.estado, persona.id)
+  const desglose = desglosePersona(app.estado, persona.id)
   const historial = historialPersona(app.estado, persona.id)
   const movimientos = new Map(app.estado.movimientos.map((m) => [m.id, m]))
 
@@ -191,6 +231,14 @@ function FichaPersona(props: { id: string; alVolver: () => void; alNuevaDeuda: (
         <p class="saldo-persona">
           <TextoSaldo saldo={saldo} />
         </p>
+        {desglose.meDebe > 0 && desglose.leDebo > 0 && (
+          <p class="secundario desglose">
+            Te debe {euros(desglose.meDebe)} · le debes {euros(desglose.leDebo)}
+            {desglose.pagado > 0 && ` · ya te ha pagado ${euros(desglose.pagado)}`}
+            {desglose.pagado < 0 && ` · ya le has pagado ${euros(-desglose.pagado)}`} → balance{' '}
+            {saldo === 0 ? 'al día' : saldo > 0 ? `te debe ${euros(saldo)}` : `le debes ${euros(-saldo)}`}
+          </p>
+        )}
       </section>
 
       <div class="botones botones-ficha">
@@ -208,7 +256,7 @@ function FichaPersona(props: { id: string; alVolver: () => void; alNuevaDeuda: (
             </button>
           ) : (
             <button type="button" class="boton" onClick={() => setConfirmando('saldar')}>
-              Marcar como saldada
+              {desglose.meDebe > 0 && desglose.leDebo > 0 ? 'Saldar todo' : 'Marcar como saldada'}
             </button>
           ))}
         <button type="button" class="boton principal" onClick={props.alNuevaDeuda}>
@@ -232,14 +280,16 @@ function FichaPersona(props: { id: string; alVolver: () => void; alNuevaDeuda: (
                     <span class="mov-concepto">
                       {h.tipo === 'deuda'
                         ? `${h.deuda.direccion === 'me_debe' ? 'Me debe' : 'Le debo'}: ${h.deuda.concepto || 'sin concepto'}`
-                        : h.pago.importe > 0
-                          ? 'Me ha pagado'
-                          : 'Le he pagado'}
+                        : h.pago.redondeoDe
+                          ? 'Redondeo'
+                          : h.pago.importe > 0
+                            ? 'Me ha pagado'
+                            : 'Le he pagado'}
                     </span>
                     <span class="mov-detalle">
                       {fechaCorta(fecha)}
                       {h.tipo === 'pago' &&
-                        (h.pago.manual ? ' · a mano' : ` · ${mov?.textoLibre ?? mov?.tipo ?? 'banco'}`)}
+                        (h.pago.redondeoDe ? ' · ajuste de céntimos' : h.pago.manual ? ' · a mano' : ` · ${mov?.textoLibre ?? mov?.tipo ?? 'banco'}`)}
                     </span>
                   </div>
                   <span class="mov-importe">{importeHistorial(h)}</span>
@@ -375,17 +425,33 @@ function Alias({ persona }: { persona: Persona }) {
 function NuevaDeuda(props: {
   personaId?: string
   alCancelar: () => void
-  alGuardar: (personaId: string) => void
+  alGuardar: (personaId?: string) => void
 }) {
   const app = useApp()
-  const [personaId, setPersonaId] = useState(props.personaId ?? null)
+  const [personaIds, setPersonaIds] = useState<string[]>(props.personaId ? [props.personaId] : [])
   const [direccion, setDireccion] = useState<Deuda['direccion']>('me_debe')
   const [importe, setImporte] = useState('')
+  const [modo, setModo] = useState<'total' | 'cada'>('total')
+  const [incluirme, setIncluirme] = useState(true)
   const [concepto, setConcepto] = useState('')
   const [fecha, setFecha] = useState(hoyISO)
-  const persona = app.estado.personas.find((p) => p.id === personaId)
+  const personas = personaIds
+    .map((id) => app.estado.personas.find((p) => p.id === id))
+    .filter((p): p is Persona => !!p)
+  const n = personas.length
   const centimos = leerImporteUsuario(importe)
-  const valido = !!persona && centimos !== null && /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+  const importes =
+    centimos === null || n === 0
+      ? []
+      : n === 1
+        ? [centimos]
+        : modo === 'cada'
+          ? personas.map(() => centimos)
+          : repartirImporte(centimos, n, incluirme)
+  const valido = n > 0 && importes.length === n && importes.every((x) => x > 0) && /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+  const minimo = Math.min(...importes)
+  const maximo = Math.max(...importes)
+  const porPersona = importes.length ? (minimo === maximo ? euros(minimo) : `${euros(minimo)}–${euros(maximo)}`) : ''
 
   return (
     <>
@@ -396,41 +462,66 @@ function NuevaDeuda(props: {
         class="tarjeta formulario"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!valido || !persona || centimos === null) return
+          if (!valido) return
           void app.actualizar((est) =>
-            crearDeuda(est, { personaId: persona.id, direccion, importe: centimos, concepto, fecha }),
+            n === 1
+              ? crearDeuda(est, { personaId: personas[0]!.id, direccion, importe: importes[0]!, concepto, fecha })
+              : crearDeudasGrupo(est, { personaIds: personas.map((p) => p.id), importes, direccion, concepto, fecha }),
           )
-          props.alGuardar(persona.id)
+          props.alGuardar(n === 1 ? personas[0]!.id : undefined)
         }}
       >
         <h2>Nueva deuda</h2>
 
         <div class="campo">
-          <span>Persona</span>
-          {persona ? (
-            <div class="persona-elegida">
-              <AvatarPersona nombre={persona.nombre} />
-              <span class="nombre">{persona.nombre}</span>
-              <button type="button" class="enlace" onClick={() => setPersonaId(null)}>
-                Cambiar
-              </button>
-            </div>
-          ) : (
-            <SelectorPersona alElegir={(p) => setPersonaId(p.id)} autofocus />
+          <span>{n > 1 ? `Personas (${n})` : 'Persona'}</span>
+          {n > 0 && (
+            <ul class="personas-elegidas">
+              {personas.map((p) => (
+                <li key={p.id} class="persona-elegida">
+                  <AvatarPersona nombre={p.nombre} />
+                  <span class="nombre">{p.nombre}</span>
+                  <button
+                    type="button"
+                    class="enlace"
+                    onClick={() => setPersonaIds((ids) => ids.filter((x) => x !== p.id))}
+                  >
+                    Quitar
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
+          <SelectorPersona
+            key={n}
+            placeholder={n === 0 ? undefined : 'Añadir otra persona (para repartir)'}
+            alElegir={(p) => setPersonaIds((ids) => (ids.includes(p.id) ? ids : [...ids, p.id]))}
+            autofocus={n === 0}
+          />
         </div>
 
         <div class="segmentado segmentado-ancho" role="group" aria-label="Dirección">
           <button type="button" aria-pressed={direccion === 'me_debe'} onClick={() => setDireccion('me_debe')}>
-            Me debe
+            {n > 1 ? 'Me deben' : 'Me debe'}
           </button>
           <button type="button" aria-pressed={direccion === 'le_debo'} onClick={() => setDireccion('le_debo')}>
-            Le debo
+            {n > 1 ? 'Les debo' : 'Le debo'}
           </button>
         </div>
 
+        {n > 1 && (
+          <div class="segmentado segmentado-ancho" role="group" aria-label="Cómo se reparte">
+            <button type="button" aria-pressed={modo === 'total'} onClick={() => setModo('total')}>
+              Repartir un total
+            </button>
+            <button type="button" aria-pressed={modo === 'cada'} onClick={() => setModo('cada')}>
+              Lo mismo cada uno
+            </button>
+          </div>
+        )}
+
         <label>
-          Importe (€)
+          {n > 1 ? (modo === 'total' ? 'Importe total (€)' : 'Importe por persona (€)') : 'Importe (€)'}
           <input
             type="text"
             inputMode="decimal"
@@ -442,7 +533,15 @@ function NuevaDeuda(props: {
           {importe.trim() !== '' && centimos === null && (
             <span class="ayuda error">Escribe un importe mayor que 0, p. ej. 12,50</span>
           )}
+          {n > 1 && valido && <span class="ayuda">{porPersona} cada uno</span>}
         </label>
+
+        {n > 1 && modo === 'total' && (
+          <label class="casilla">
+            <input type="checkbox" checked={incluirme} onChange={(e) => setIncluirme(e.currentTarget.checked)} />
+            Yo también pago mi parte (se reparte entre {n + 1})
+          </label>
+        )}
 
         <label>
           Concepto
@@ -453,6 +552,7 @@ function NuevaDeuda(props: {
             placeholder="Cena, entradas…"
             autocomplete="off"
           />
+          <span class="ayuda">Ayuda a reconocer sus Bizum: «cena», «cervezas»…</span>
         </label>
 
         <label>
@@ -462,7 +562,10 @@ function NuevaDeuda(props: {
 
         <button type="submit" class="boton principal" disabled={!valido}>
           Guardar
-          {valido && centimos !== null && ` · ${direccion === 'me_debe' ? 'me debe' : 'le debo'} ${euros(centimos)}`}
+          {valido &&
+            (n === 1
+              ? ` · ${direccion === 'me_debe' ? 'me debe' : 'le debo'} ${euros(importes[0]!)}`
+              : ` · ${n} deudas de ${porPersona}`)}
         </button>
       </form>
     </>

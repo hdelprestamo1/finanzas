@@ -71,6 +71,8 @@ export interface Deuda {
   concepto: string
   fecha: string
   eliminada: boolean
+  /** Deudas creadas juntas al repartir un gasto entre varias personas (misma cena, etc.). */
+  grupoId?: string
 }
 
 export interface Pago {
@@ -79,6 +81,10 @@ export interface Pago {
   id: string
   personaId: string
   movimientoId?: string
+  /** Deuda concreta que paga, si se asignó desde una coincidencia (no cambia el saldo). */
+  deudaId?: string
+  /** Ajuste de céntimos al asignar este movimiento (Bizum de 5,00 por una deuda de 4,95). */
+  redondeoDe?: string
   importe: number // positivo = la persona me paga, negativo = yo le pago
   fecha: string
   manual: boolean

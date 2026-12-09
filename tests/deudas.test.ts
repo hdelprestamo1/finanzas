@@ -193,8 +193,11 @@ describe('emparejado (§10.3)', () => {
     expect(sugerencias(mov(e, 'ENVIO BIZUM Titular'), e)).toEqual([
       expect.objectContaining({ fuerza: 'debil', motivo: 'importe' }),
     ])
+    // Con otra deuda el saldo ya no coincide, pero sigue habiendo una deuda concreta de 4,00.
     e = deuda(e, ids['Titular Otro']!, 100, 'le_debo')
-    expect(sugerencias(mov(e, 'ENVIO BIZUM Titular'), e)).toEqual([])
+    const s = sugerencias(mov(e, 'ENVIO BIZUM Titular'), e)
+    expect(s).toEqual([expect.objectContaining({ fuerza: 'debil', motivo: 'importe' })])
+    expect(s[0]!.deuda?.importe).toBe(400)
   })
 
   it('coincidencia exacta de importe con UNA sola persona → sugerencia débil', () => {

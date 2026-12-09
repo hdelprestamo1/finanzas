@@ -51,3 +51,30 @@ export function historialPersona(estado: EstadoApp, personaId: string): EntradaH
   ]
   return entradas.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0))
 }
+
+/**
+ * Desglose con una persona desde la última vez que quedasteis en paz: lo que te debe, lo que
+ * le debes y lo ya pagado (neto, + = te ha pagado). Las deudas ya saldadas antes no cuentan.
+ */
+export function desglosePersona(
+  estado: Pick<EstadoApp, 'deudas' | 'pagos'>,
+  personaId: string,
+): { meDebe: number; leDebo: number; pagado: number } {
+  type Paso = { fecha: string; orden: number; meDebe: number; leDebo: number; pagado: number }
+  const pasos: Paso[] = []
+  for (const d of estado.deudas) {
+    if (d.personaId !== personaId || d.eliminada) continue
+    const meDebe = d.direccion === 'me_debe' ? d.importe : 0
+    pasos.push({ fecha: d.fecha, orden: 0, meDebe, leDebo: d.importe - meDebe, pagado: 0 })
+  }
+  for (const p of estado.pagos) {
+    if (p.personaId === personaId) pasos.push({ fecha: p.fecha, orden: 1, meDebe: 0, leDebo: 0, pagado: p.importe })
+  }
+  pasos.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.orden - b.orden)
+  let r = { meDebe: 0, leDebo: 0, pagado: 0 }
+  for (const p of pasos) {
+    r = { meDebe: r.meDebe + p.meDebe, leDebo: r.leDebo + p.leDebo, pagado: r.pagado + p.pagado }
+    if (r.meDebe - r.leDebo - r.pagado === 0) r = { meDebe: 0, leDebo: 0, pagado: 0 }
+  }
+  return r
+}

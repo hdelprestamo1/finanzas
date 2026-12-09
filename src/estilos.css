@@ -1541,6 +1541,39 @@ input[type='date']::-webkit-calendar-picker-indicator {
   text-align: left;
 }
 
+/* Elegida en «¿Quién falta?» */
+.opciones-candidatos .boton[aria-pressed='true'] {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.lista-compacta {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.92rem;
+}
+
+/* Coincidencias detectadas (Deudas) */
+.coincidencias .pregunta-cuerpo + .pregunta-cuerpo {
+  border-top: 1px solid var(--borde);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+
+/* Reparto de una deuda entre varias personas */
+.personas-elegidas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
 /* Bizum sin asignar */
 .bizum-sin-asignar {
   flex-direction: column;
