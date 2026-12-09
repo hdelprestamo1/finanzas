@@ -3,6 +3,7 @@ import { useApp } from '../estado/contexto'
 import type { Movimiento, TipoMovimiento } from '../estado/tipos'
 import { NOMBRE_TIPO, euros, eurosConSigno, fechaLarga, nombreMes } from '../utilidades/formato'
 import { normalizar } from '../utilidades/texto'
+import { diasEntre, enRango } from '../utilidades/rango'
 import { DetalleMovimiento } from '../componentes/detalle-movimiento'
 
 type Sentido = 'todos' | 'ingresos' | 'gastos'
@@ -11,6 +12,9 @@ export function Movimientos() {
   const { estado } = useApp()
   const [busqueda, setBusqueda] = useState('')
   const [mes, setMes] = useState('todos')
+  const [desde, setDesde] = useState('')
+  const [hasta, setHasta] = useState('')
+  const rango = mes === 'rango'
   const [tipo, setTipo] = useState<'todos' | TipoMovimiento>('todos')
   const [sentido, setSentido] = useState<Sentido>('todos')
   const [categoria, setCategoria] = useState('todas')
@@ -30,7 +34,7 @@ export function Movimientos() {
     const texto = normalizar(busqueda)
     return estado.movimientos.filter(
       (m) =>
-        (mes === 'todos' || m.fecha.startsWith(mes)) &&
+        (mes === 'todos' || (rango ? enRango(m.fecha, desde, hasta) : m.fecha.startsWith(mes))) &&
         (tipo === 'todos' || m.tipo === tipo) &&
         (categoria === 'todas' || m.categoriaId === categoria) &&
         (sentido === 'todos' || (sentido === 'ingresos' ? m.importe > 0 : m.importe < 0)) &&
@@ -38,7 +42,7 @@ export function Movimientos() {
           normalizar(m.concepto).includes(texto) ||
           normalizar(m.nota ?? '').includes(texto)),
     )
-  }, [estado.movimientos, busqueda, mes, tipo, sentido, categoria])
+  }, [estado.movimientos, busqueda, mes, rango, desde, hasta, tipo, sentido, categoria])
 
   // Agrupados por día, del más reciente al más antiguo (dentro del día, el último primero).
   const porDia = useMemo(() => {
@@ -64,6 +68,17 @@ export function Movimientos() {
   }
 
   const ultimo = estado.movimientos[estado.movimientos.length - 1]!
+
+  // Al pasar a «Entre fechas», propone el mes que estaba elegido (o el último con datos).
+  function elegirMes(valor: string) {
+    if (valor === 'rango' && !desde && !hasta) {
+      const base = mes !== 'todos' && mes !== 'rango' ? mes : ultimo.fecha.slice(0, 7)
+      const delMes = estado.movimientos.filter((m) => m.fecha.startsWith(base)).map((m) => m.fecha)
+      setDesde(`${base}-01`)
+      setHasta(delMes.length ? delMes.reduce((a, b) => (a > b ? a : b)) : `${base}-28`)
+    }
+    setMes(valor)
+  }
   const ingresos = filtrados.reduce((s, m) => s + (m.importe > 0 ? m.importe : 0), 0)
   const gastos = filtrados.reduce((s, m) => s + (m.importe < 0 ? m.importe : 0), 0)
 
@@ -78,8 +93,9 @@ export function Movimientos() {
           aria-label="Buscar"
         />
         <div class="filtros-fila">
-          <select value={mes} onChange={(e) => setMes(e.currentTarget.value)} aria-label="Mes">
+          <select value={mes} onChange={(e) => elegirMes(e.currentTarget.value)} aria-label="Mes">
             <option value="todos">Todos los meses</option>
+            <option value="rango">Entre fechas…</option>
             {meses.map((m) => (
               <option key={m} value={m}>
                 {nombreMes(m)}
@@ -122,8 +138,23 @@ export function Movimientos() {
               ))}
           </select>
         </div>
+        {rango && (
+          <div class="filtros-fila rango-fechas">
+            <label>
+              Desde
+              <input type="date" value={desde} max={hasta || undefined} onInput={(e) => setDesde(e.currentTarget.value)} />
+            </label>
+            <label>
+              Hasta
+              <input type="date" value={hasta} min={desde || undefined} onInput={(e) => setHasta(e.currentTarget.value)} />
+            </label>
+          </div>
+        )}
         <dl class="datos resumen">
-          <dt>{filtrados.length} movimientos</dt>
+          <dt>
+            {filtrados.length} movimientos
+            {rango && desde && hasta && ` en ${diasEntre(desde, hasta)} días`}
+          </dt>
           <dd>
             <span class="ingreso">{eurosConSigno(ingresos)}</span> ·{' '}
             <span class="gasto">{euros(gastos)}</span>

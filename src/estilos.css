@@ -1935,3 +1935,18 @@ input[type='date']::-webkit-calendar-picker-indicator {
   margin: 0;
   font-size: 0.92rem;
 }
+
+/* Movimientos: filtro «Entre dos fechas» */
+.rango-fechas label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--texto-2);
+}
+
+.rango-fechas input[type='date'] {
+  font-size: 15px;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
