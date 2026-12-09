@@ -9,6 +9,8 @@ export interface Colores {
   superficie: string
   ingreso: string
   gasto: string
+  ingresoHover: string
+  gastoHover: string
   saldo: string
   resto: string
   rejilla: string
@@ -26,6 +28,8 @@ function leerColores(): Colores {
     superficie: v('--superficie'),
     ingreso: v('--serie-ingreso'),
     gasto: v('--serie-gasto'),
+    ingresoHover: v('--serie-ingreso-hover'),
+    gastoHover: v('--serie-gasto-hover'),
     saldo: v('--serie-saldo'),
     resto: v('--serie-resto'),
     rejilla: v('--rejilla'),

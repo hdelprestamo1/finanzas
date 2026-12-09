@@ -153,8 +153,8 @@ function IngresosGastos() {
     data: {
       labels: serie.map((s) => mesCorto(s.mes)),
       datasets: [
-        { label: 'Ingresos', data: serie.map((s) => s.ingresos), backgroundColor: colores.ingreso },
-        { label: 'Gastos', data: serie.map((s) => s.gastos), backgroundColor: colores.gasto },
+        { label: 'Ingresos', data: serie.map((s) => s.ingresos), backgroundColor: colores.ingreso, hoverBackgroundColor: colores.ingresoHover },
+        { label: 'Gastos', data: serie.map((s) => s.gastos), backgroundColor: colores.gasto, hoverBackgroundColor: colores.gastoHover },
       ].map((d) => ({
         ...d,
         borderRadius: 6,
