@@ -89,7 +89,19 @@ export function fusionarEstados(local: EstadoApp, remoto: EstadoApp): EstadoApp 
       borrados[claveBorrado('pagos', p.id)] = p.modificado ?? ''
     }
   }
-  pagos = pagos.filter((p) => !p.movimientoId || porMovimiento.get(p.movimientoId) === p)
+  // Los ajustes de redondeo (`redondeoDe`) nacen en la misma operación que el pago del
+  // movimiento: mismo sello y misma persona. Solo vale el del pago que se ha quedado; los
+  // del otro dispositivo (o de una asignación ya sustituida) se descartan y no vuelven.
+  const redondeoValido = (p: Pago) => {
+    const pago = porMovimiento.get(p.redondeoDe!)
+    return !!pago && pago.personaId === p.personaId && (pago.modificado ?? '') === (p.modificado ?? '')
+  }
+  pagos = pagos.filter((p) => {
+    if (p.movimientoId) return porMovimiento.get(p.movimientoId) === p
+    if (p.redondeoDe === undefined || redondeoValido(p)) return true
+    borrados[claveBorrado('pagos', p.id)] = p.modificado ?? ''
+    return false
+  })
 
   const categorias = unir('categorias', local.categorias, remoto.categorias)
   const reglas = unir('reglas', local.reglas, remoto.reglas)

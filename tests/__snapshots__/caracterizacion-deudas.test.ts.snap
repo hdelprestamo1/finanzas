@@ -1,0 +1,552 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`caracterización: emparejado sobre un extracto grande > sugerencias para 1.000 movimientos inventados 1`] = `
+{
+  "enviados": 7,
+  "grupos": [],
+  "huella": "2c653458c04ba229",
+  "preguntas": 8,
+}
+`;
+
+exports[`caracterización: guion de deudas > de principio a fin 1`] = `
+{
+  "alias": [
+    "TE DEBO ESTO",
+    "GASOLINA",
+    "TOMA",
+    "CENA",
+    "PIZZA",
+    "CERVEZAS",
+    "HECTOR GRACIAS",
+    "EL TIBURON",
+    null,
+    null,
+  ],
+  "final": {
+    "desgloses": {
+      "Ana Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Lucia Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 1500,
+      },
+      "Luis Ficticio": {
+        "leDebo": 1420,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Marta Inventada": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Pablo Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+    },
+    "enviadosSinAsignar": [
+      "m09",
+    ],
+    "grupos": [],
+    "preguntas": [
+      {
+        "candidatos": [
+          [
+            "Luis Ficticio",
+            "fuerte",
+            "alias",
+            null,
+            false,
+          ],
+        ],
+        "mov": "m08",
+      },
+      {
+        "candidatos": [
+          [
+            "Luis Ficticio",
+            "fuerte",
+            "concepto",
+            "Gasolina",
+            false,
+          ],
+        ],
+        "mov": "m02",
+      },
+    ],
+    "saldos": [
+      [
+        "Lucia Prueba",
+        -1500,
+      ],
+      [
+        "Luis Ficticio",
+        -1420,
+      ],
+    ],
+  },
+  "historialAna": [
+    [
+      "pago",
+      1500,
+      null,
+      false,
+    ],
+    [
+      "deuda",
+      "Cena viernes",
+      1500,
+    ],
+    [
+      "pago",
+      1800,
+      null,
+      false,
+    ],
+    [
+      "deuda",
+      "Compra",
+      2200,
+    ],
+    [
+      "deuda",
+      "Taxi",
+      1000,
+    ],
+    [
+      "deuda",
+      "Concierto",
+      3000,
+    ],
+  ],
+  "pagos": [
+    [
+      "id-0015",
+      "id-0001",
+      1800,
+      "m01",
+      null,
+      null,
+    ],
+    [
+      "id-0020",
+      "id-0001",
+      1500,
+      "m04",
+      "id-0012",
+      null,
+    ],
+    [
+      "id-0021",
+      "id-0002",
+      1500,
+      "m05",
+      "id-0013",
+      null,
+    ],
+    [
+      "id-0022",
+      "id-0003",
+      1500,
+      "m07",
+      "id-0014",
+      null,
+    ],
+    [
+      "id-0023",
+      "id-0005",
+      495,
+      null,
+      null,
+      null,
+    ],
+  ],
+  "reparto": [
+    1500,
+    1500,
+    1500,
+  ],
+  "saldosFinales": {
+    "Ana": 0,
+    "Lucia": -1500,
+    "Luis": -1420,
+    "Marta": 0,
+    "Pablo": 0,
+  },
+  "sugerenciasUnaAUna": [
+    [
+      "m01",
+      [],
+    ],
+    [
+      "m02",
+      [
+        "Luis Ficticio",
+      ],
+    ],
+    [
+      "m03",
+      [
+        "Marta Inventada",
+      ],
+    ],
+    [
+      "m04",
+      [
+        "Lucia Prueba",
+        "Pablo Prueba",
+        "Ana Prueba",
+      ],
+    ],
+    [
+      "m05",
+      [],
+    ],
+    [
+      "m06",
+      [],
+    ],
+    [
+      "m07",
+      [],
+    ],
+    [
+      "m08",
+      [
+        "Luis Ficticio",
+      ],
+    ],
+    [
+      "m09",
+      [],
+    ],
+    [
+      "m10",
+      [],
+    ],
+  ],
+  "trasDesasignar": {
+    "desgloses": {
+      "Ana Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Lucia Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Luis Ficticio": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Marta Inventada": {
+        "leDebo": 0,
+        "meDebe": 495,
+        "pagado": 0,
+      },
+      "Pablo Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+    },
+    "enviadosSinAsignar": [
+      "m09",
+      "m08",
+    ],
+    "grupos": [],
+    "preguntas": [
+      {
+        "candidatos": [
+          [
+            "Marta Inventada",
+            "debil",
+            "importe",
+            "Cafe",
+            false,
+          ],
+        ],
+        "mov": "m03",
+      },
+    ],
+    "saldos": [
+      [
+        "Marta Inventada",
+        495,
+      ],
+    ],
+  },
+  "trasDeudas": {
+    "desgloses": {
+      "Ana Prueba": {
+        "leDebo": 2200,
+        "meDebe": 5500,
+        "pagado": 0,
+      },
+      "Lucia Prueba": {
+        "leDebo": 0,
+        "meDebe": 1500,
+        "pagado": 0,
+      },
+      "Luis Ficticio": {
+        "leDebo": 1420,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Marta Inventada": {
+        "leDebo": 0,
+        "meDebe": 495,
+        "pagado": 0,
+      },
+      "Pablo Prueba": {
+        "leDebo": 0,
+        "meDebe": 1500,
+        "pagado": 0,
+      },
+    },
+    "enviadosSinAsignar": [],
+    "grupos": [],
+    "preguntas": [],
+    "saldos": [
+      [
+        "Ana Prueba",
+        3300,
+      ],
+      [
+        "Pablo Prueba",
+        1500,
+      ],
+      [
+        "Lucia Prueba",
+        1500,
+      ],
+      [
+        "Luis Ficticio",
+        -1420,
+      ],
+      [
+        "Marta Inventada",
+        495,
+      ],
+    ],
+  },
+  "trasGrupo": {
+    "desgloses": {
+      "Ana Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Lucia Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Luis Ficticio": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Marta Inventada": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Pablo Prueba": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+    },
+    "enviadosSinAsignar": [
+      "m09",
+      "m08",
+    ],
+    "grupos": [],
+    "preguntas": [],
+    "saldos": [],
+  },
+  "trasMovimientos": {
+    "desgloses": {
+      "Ana Prueba": {
+        "leDebo": 2200,
+        "meDebe": 5500,
+        "pagado": 0,
+      },
+      "Lucia Prueba": {
+        "leDebo": 0,
+        "meDebe": 1500,
+        "pagado": 0,
+      },
+      "Luis Ficticio": {
+        "leDebo": 1420,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Marta Inventada": {
+        "leDebo": 0,
+        "meDebe": 495,
+        "pagado": 0,
+      },
+      "Pablo Prueba": {
+        "leDebo": 0,
+        "meDebe": 1500,
+        "pagado": 0,
+      },
+    },
+    "enviadosSinAsignar": [
+      "m09",
+    ],
+    "grupos": [
+      {
+        "concepto": "Cena viernes",
+        "movimientos": [
+          "m04",
+          "m05",
+          "m07",
+        ],
+        "pendientes": [
+          "Ana Prueba",
+          "Pablo Prueba",
+          "Lucia Prueba",
+        ],
+        "total": 3,
+      },
+    ],
+    "preguntas": [
+      {
+        "candidatos": [
+          [
+            "Luis Ficticio",
+            "fuerte",
+            "alias",
+            null,
+            false,
+          ],
+        ],
+        "mov": "m08",
+      },
+      {
+        "candidatos": [
+          [
+            "Marta Inventada",
+            "debil",
+            "importe",
+            "Cafe",
+            false,
+          ],
+        ],
+        "mov": "m03",
+      },
+      {
+        "candidatos": [
+          [
+            "Luis Ficticio",
+            "fuerte",
+            "concepto",
+            "Gasolina",
+            false,
+          ],
+        ],
+        "mov": "m02",
+      },
+    ],
+    "saldos": [
+      [
+        "Ana Prueba",
+        3300,
+      ],
+      [
+        "Pablo Prueba",
+        1500,
+      ],
+      [
+        "Lucia Prueba",
+        1500,
+      ],
+      [
+        "Luis Ficticio",
+        -1420,
+      ],
+      [
+        "Marta Inventada",
+        495,
+      ],
+    ],
+  },
+  "trasSaldar": {
+    "desgloses": {
+      "Ana Prueba": {
+        "leDebo": 0,
+        "meDebe": 1500,
+        "pagado": 0,
+      },
+      "Lucia Prueba": {
+        "leDebo": 0,
+        "meDebe": 1500,
+        "pagado": 0,
+      },
+      "Luis Ficticio": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Marta Inventada": {
+        "leDebo": 0,
+        "meDebe": 0,
+        "pagado": 0,
+      },
+      "Pablo Prueba": {
+        "leDebo": 0,
+        "meDebe": 1500,
+        "pagado": 0,
+      },
+    },
+    "enviadosSinAsignar": [
+      "m09",
+      "m08",
+    ],
+    "grupos": [
+      {
+        "concepto": "Cena viernes",
+        "movimientos": [
+          "m04",
+          "m05",
+          "m07",
+        ],
+        "pendientes": [
+          "Ana Prueba",
+          "Pablo Prueba",
+          "Lucia Prueba",
+        ],
+        "total": 3,
+      },
+    ],
+    "preguntas": [],
+    "saldos": [
+      [
+        "Ana Prueba",
+        1500,
+      ],
+      [
+        "Pablo Prueba",
+        1500,
+      ],
+      [
+        "Lucia Prueba",
+        1500,
+      ],
+    ],
+  },
+}
+`;

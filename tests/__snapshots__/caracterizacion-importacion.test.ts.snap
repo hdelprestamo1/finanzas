@@ -1,0 +1,448 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`caracterización: importar y fusionar extractos > en tres trozos solapados da exactamente lo mismo 1`] = `
+[
+  [
+    376,
+    376,
+    0,
+  ],
+  [
+    391,
+    326,
+    65,
+  ],
+  [
+    397,
+    307,
+    90,
+  ],
+]
+`;
+
+exports[`caracterización: importar y fusionar extractos > importar todo de una vez 1`] = `
+{
+  "categorias": {
+    "bizum-enviado": 113,
+    "bizum-recibido": 144,
+    "comida-fuera": 72,
+    "deporte": 70,
+    "educacion": 64,
+    "gasolina": 86,
+    "ocio": 84,
+    "otros-gastos": 233,
+    "salud": 67,
+    "transferencias-enviadas": 53,
+    "transferencias-recibidas": 23,
+  },
+  "huella": "99da490b27004165",
+  "importacion": {
+    "fecha": "2026-12-01T10:00:00.000Z",
+    "filasDuplicadas": 0,
+    "filasLeidas": 1009,
+    "filasNuevas": 1009,
+    "id": "imp1",
+    "nombreArchivo": "prueba1.xls",
+    "periodoDesde": "2025-01-01",
+    "periodoHasta": "2026-11-29",
+    "saldoFinal": 1174070,
+    "saldoInicial": 150000,
+  },
+  "n": 1009,
+}
+`;
+
+exports[`caracterización: importar y fusionar extractos > resúmenes mensuales, anuales y series 1`] = `
+{
+  "2025-01": [
+    227067,
+    157765,
+    69302,
+    47,
+  ],
+  "2025-02": [
+    213170,
+    149519,
+    63651,
+    41,
+  ],
+  "2025-03": [
+    224373,
+    177307,
+    47066,
+    41,
+  ],
+  "2025-04": [
+    221290,
+    158428,
+    62862,
+    45,
+  ],
+  "2025-05": [
+    220001,
+    221577,
+    -1576,
+    45,
+  ],
+  "2025-06": [
+    221786,
+    208754,
+    13032,
+    46,
+  ],
+  "2025-07": [
+    234167,
+    148060,
+    86107,
+    45,
+  ],
+  "2025-08": [
+    215681,
+    197184,
+    18497,
+    36,
+  ],
+  "2025-09": [
+    221478,
+    234540,
+    -13062,
+    42,
+  ],
+  "2025-10": [
+    236447,
+    157779,
+    78668,
+    40,
+  ],
+  "2025-11": [
+    225421,
+    150212,
+    75209,
+    36,
+  ],
+  "2025-12": [
+    221020,
+    136246,
+    84774,
+    44,
+  ],
+  "2026-01": [
+    221780,
+    186886,
+    34894,
+    47,
+  ],
+  "2026-02": [
+    235435,
+    137465,
+    97970,
+    41,
+  ],
+  "2026-03": [
+    221887,
+    285691,
+    -63804,
+    56,
+  ],
+  "2026-04": [
+    224070,
+    146740,
+    77330,
+    44,
+  ],
+  "2026-05": [
+    221845,
+    196826,
+    25019,
+    41,
+  ],
+  "2026-06": [
+    227876,
+    206282,
+    21594,
+    42,
+  ],
+  "2026-07": [
+    227067,
+    135898,
+    91169,
+    46,
+  ],
+  "2026-08": [
+    223658,
+    94008,
+    129650,
+    44,
+  ],
+  "2026-09": [
+    220002,
+    172262,
+    47740,
+    48,
+  ],
+  "2026-10": [
+    215682,
+    213924,
+    1758,
+    42,
+  ],
+  "2026-11": [
+    225204,
+    248984,
+    -23780,
+    50,
+  ],
+}
+`;
+
+exports[`caracterización: importar y fusionar extractos > resúmenes mensuales, anuales y series 2`] = `
+[
+  {
+    "balance": 439540,
+    "gastos": 2024966,
+    "gastosPorCategoria": [
+      {
+        "categoriaId": "otros-gastos",
+        "importe": 696020,
+      },
+      {
+        "categoriaId": "transferencias-enviadas",
+        "importe": 332572,
+      },
+      {
+        "categoriaId": "comida-fuera",
+        "importe": 175044,
+      },
+      {
+        "categoriaId": "deporte",
+        "importe": 159622,
+      },
+      {
+        "categoriaId": "gasolina",
+        "importe": 157270,
+      },
+      {
+        "categoriaId": "ocio",
+        "importe": 155911,
+      },
+      {
+        "categoriaId": "bizum-enviado",
+        "importe": 137103,
+      },
+      {
+        "categoriaId": "salud",
+        "importe": 114013,
+      },
+      {
+        "categoriaId": "educacion",
+        "importe": 97411,
+      },
+    ],
+    "ingresos": 2464506,
+    "ingresosPorCategoria": [
+      {
+        "categoriaId": "transferencias-recibidas",
+        "importe": 2310000,
+      },
+      {
+        "categoriaId": "bizum-recibido",
+        "importe": 154506,
+      },
+    ],
+    "movimientos": 501,
+  },
+  {
+    "balance": 584530,
+    "gastos": 2097371,
+    "gastosPorCategoria": [
+      {
+        "categoriaId": "otros-gastos",
+        "importe": 759095,
+      },
+      {
+        "categoriaId": "transferencias-enviadas",
+        "importe": 464424,
+      },
+      {
+        "categoriaId": "ocio",
+        "importe": 169656,
+      },
+      {
+        "categoriaId": "gasolina",
+        "importe": 142913,
+      },
+      {
+        "categoriaId": "deporte",
+        "importe": 138460,
+      },
+      {
+        "categoriaId": "bizum-enviado",
+        "importe": 128987,
+      },
+      {
+        "categoriaId": "salud",
+        "importe": 115186,
+      },
+      {
+        "categoriaId": "educacion",
+        "importe": 114352,
+      },
+      {
+        "categoriaId": "comida-fuera",
+        "importe": 64298,
+      },
+    ],
+    "ingresos": 2681901,
+    "ingresosPorCategoria": [
+      {
+        "categoriaId": "transferencias-recibidas",
+        "importe": 2520000,
+      },
+      {
+        "categoriaId": "bizum-recibido",
+        "importe": 161901,
+      },
+    ],
+    "movimientos": 508,
+  },
+]
+`;
+
+exports[`caracterización: importar y fusionar extractos > resúmenes mensuales, anuales y series 3`] = `
+[
+  {
+    "balance": 84774,
+    "gastos": 136246,
+    "ingresos": 221020,
+    "mes": "2025-12",
+  },
+  {
+    "balance": 34894,
+    "gastos": 186886,
+    "ingresos": 221780,
+    "mes": "2026-01",
+  },
+  {
+    "balance": 97970,
+    "gastos": 137465,
+    "ingresos": 235435,
+    "mes": "2026-02",
+  },
+  {
+    "balance": -63804,
+    "gastos": 285691,
+    "ingresos": 221887,
+    "mes": "2026-03",
+  },
+  {
+    "balance": 77330,
+    "gastos": 146740,
+    "ingresos": 224070,
+    "mes": "2026-04",
+  },
+  {
+    "balance": 25019,
+    "gastos": 196826,
+    "ingresos": 221845,
+    "mes": "2026-05",
+  },
+  {
+    "balance": 21594,
+    "gastos": 206282,
+    "ingresos": 227876,
+    "mes": "2026-06",
+  },
+  {
+    "balance": 91169,
+    "gastos": 135898,
+    "ingresos": 227067,
+    "mes": "2026-07",
+  },
+  {
+    "balance": 129650,
+    "gastos": 94008,
+    "ingresos": 223658,
+    "mes": "2026-08",
+  },
+  {
+    "balance": 47740,
+    "gastos": 172262,
+    "ingresos": 220002,
+    "mes": "2026-09",
+  },
+  {
+    "balance": 1758,
+    "gastos": 213924,
+    "ingresos": 215682,
+    "mes": "2026-10",
+  },
+  {
+    "balance": -23780,
+    "gastos": 248984,
+    "ingresos": 225204,
+    "mes": "2026-11",
+  },
+]
+`;
+
+exports[`caracterización: importar y fusionar extractos > resúmenes mensuales, anuales y series 4`] = `
+{
+  "dias": 698,
+  "huella": "06b9046cb57eb502",
+  "primero": {
+    "fecha": "2025-01-01",
+    "saldo": 152773,
+  },
+  "ultimo": {
+    "fecha": "2026-11-29",
+    "saldo": 1174070,
+  },
+}
+`;
+
+exports[`caracterización: importar y fusionar extractos > resúmenes mensuales, anuales y series 5`] = `"c55ec0f8dc502764"`;
+
+exports[`caracterización: importar y fusionar extractos > un hueco en los datos se avisa 1`] = `"El saldo no encaja entre el 23/07/2025 y el 13/08/2025: tras el primero el saldo es 2.917,90 €, pero el siguiente parte de 4.407,04 € (diferencia 1.489,14 €). Puede faltar algún movimiento intermedio."`;
+
+exports[`caracterización: lectura de extractos > formato Kutxabank 1`] = `
+{
+  "desde": "2025-01-01",
+  "hasta": "2026-11-29",
+  "huella": "f11a71d90edd1024",
+  "n": 1009,
+  "noReconocidos": 0,
+  "saldoFinal": 1174070,
+  "saldoInicial": 150000,
+  "tipos": {
+    "bizum": 257,
+    "devolucion": 61,
+    "tarjeta": 533,
+    "tarjeta_diferida": 82,
+    "transferencia": 76,
+  },
+}
+`;
+
+exports[`caracterización: lectura de extractos > formato «Fecha contable» (orden inverso) 1`] = `
+{
+  "desde": "2025-01-01",
+  "hasta": "2026-11-29",
+  "huella": "e4c0758e0c4ffebb",
+  "n": 1009,
+  "nombres": [
+    "ANA PRUEBA",
+    "EMPRESA FICTICIA SL",
+    "LUCIA PRUEBA",
+    "LUIS FICTICIO",
+    "PABLO PRUEBA",
+  ],
+  "saldoFinal": 1174070,
+  "saldoInicial": 150000,
+  "tipos": {
+    "bizum": 257,
+    "devolucion": 61,
+    "tarjeta": 615,
+    "transferencia": 76,
+  },
+}
+`;

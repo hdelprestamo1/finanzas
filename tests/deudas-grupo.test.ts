@@ -271,3 +271,53 @@ describe('desglose desde la última vez en paz', () => {
     expect(desglosePersona(e, ids.Ana!)).toEqual({ meDebe: 3000, leDebo: 2200, pagado: 0 })
   })
 })
+
+describe('sincronizar asignaciones con redondeo', () => {
+  async function base() {
+    const { sellar } = await import('../src/copias/fusion')
+    let { e, ids } = personas(['Ana', 'Pablo'])
+    e = crearDeuda(e, { personaId: ids.Ana!, direccion: 'me_debe', importe: 495, concepto: 'Café', fecha: '2026-11-01' })
+    e = crearDeuda(e, { personaId: ids.Pablo!, direccion: 'me_debe', importe: 480, concepto: 'Té', fecha: '2026-11-01' })
+    e = con(e, bizum('b1', 'toma', 500, '2026-11-02'))
+    return { e: sellar(estadoInicial(), e, '2026-11-02T10:00:00.000Z'), ids }
+  }
+
+  it('la misma asignación en los dos dispositivos deja un solo redondeo', async () => {
+    const { sellar, fusionarEstados } = await import('../src/copias/fusion')
+    const { asignarMovimiento } = await import('../src/deudas/operaciones')
+    const { e, ids } = await base()
+    const cafe = e.deudas.find((d) => d.concepto === 'Café')!.id
+    const movil = sellar(e, asignarMovimiento(e, 'b1', ids.Ana!, undefined, cafe), '2026-11-03T10:00:00.000Z')
+    const pc = sellar(e, asignarMovimiento(e, 'b1', ids.Ana!, undefined, cafe), '2026-11-03T11:00:00.000Z')
+    for (const f of [fusionarEstados(movil, pc), fusionarEstados(pc, movil)]) {
+      expect(saldoPersona(f, ids.Ana!)).toBe(0)
+      expect(f.pagos.filter((p) => p.redondeoDe === 'b1')).toHaveLength(1)
+    }
+  })
+
+  it('si el otro dispositivo lo asignó después a otra persona, el redondeo antiguo desaparece', async () => {
+    const { sellar, fusionarEstados } = await import('../src/copias/fusion')
+    const { asignarMovimiento } = await import('../src/deudas/operaciones')
+    const { e, ids } = await base()
+    const cafe = e.deudas.find((d) => d.concepto === 'Café')!.id
+    const te = e.deudas.find((d) => d.concepto === 'Té')!.id
+    const movil = sellar(e, asignarMovimiento(e, 'b1', ids.Ana!, undefined, cafe), '2026-11-03T10:00:00.000Z')
+    const pc = sellar(e, asignarMovimiento(e, 'b1', ids.Pablo!, undefined, te), '2026-11-03T11:00:00.000Z')
+    for (const f of [fusionarEstados(movil, pc), fusionarEstados(pc, movil)]) {
+      expect(saldoPersona(f, ids.Ana!)).toBe(495) // Ana sigue debiendo su café
+      expect(saldoPersona(f, ids.Pablo!)).toBe(0) // Pablo pagó 5,00 por 4,80: redondeo de 0,20
+      expect(f.pagos.filter((p) => p.redondeoDe === 'b1').map((p) => p.personaId)).toEqual([ids.Pablo])
+    }
+  })
+
+  it('saldar todo en los dos dispositivos tampoco duplica el ajuste', async () => {
+    const { sellar, fusionarEstados } = await import('../src/copias/fusion')
+    const { saldarConMovimiento } = await import('../src/deudas/operaciones')
+    const { e, ids } = await base()
+    const movil = sellar(e, saldarConMovimiento(e, 'b1', ids.Ana!), '2026-11-03T10:00:00.000Z')
+    const pc = sellar(e, saldarConMovimiento(e, 'b1', ids.Ana!), '2026-11-03T11:00:00.000Z')
+    const f = fusionarEstados(movil, pc)
+    expect(saldoPersona(f, ids.Ana!)).toBe(0)
+    expect(f.pagos.filter((p) => p.redondeoDe === 'b1')).toHaveLength(1)
+  })
+})
