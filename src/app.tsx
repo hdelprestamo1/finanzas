@@ -221,7 +221,11 @@ function Principal() {
       <main class="contenido">
         <Pantalla />
       </main>
-      <nav class="pestanas" aria-label="Secciones">
+      <nav
+        class="pestanas"
+        aria-label="Secciones"
+        style={{ '--activa': PESTANAS.findIndex((p) => p.id === activa), '--total': PESTANAS.length }}
+      >
         {PESTANAS.map((p) => (
           <a
             key={p.id}

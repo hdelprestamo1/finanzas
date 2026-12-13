@@ -197,6 +197,24 @@ code {
   border-top: 1px solid var(--borde);
 }
 
+/* Raya de la pestaña activa: UNA sola que se desliza de una pestaña a otra. */
+.pestanas::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: calc(
+    env(safe-area-inset-left) +
+      (100% - env(safe-area-inset-left) - env(safe-area-inset-right)) * (var(--activa, 0) + 0.5) /
+      var(--total, 5)
+  );
+  width: 1.5rem;
+  height: 2px;
+  margin-left: -0.75rem;
+  border-radius: 0 0 2px 2px;
+  background: var(--acento);
+  transition: left 0.38s cubic-bezier(0.22, 0.9, 0.3, 1);
+}
+
 .pestana {
   position: relative;
   flex: 1;
@@ -210,6 +228,7 @@ code {
   text-decoration: none;
   font-size: 0.66rem;
   font-weight: 500;
+  transition: color 0.25s ease;
 }
 
 .pestana svg {
@@ -217,7 +236,9 @@ code {
   height: 1.7rem;
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
-  transition: background 0.15s;
+  transition:
+    color 0.25s ease,
+    transform 0.35s cubic-bezier(0.34, 1.4, 0.5, 1);
 }
 
 .pestana span {
@@ -233,18 +254,12 @@ code {
 
 .pestana.activa svg {
   color: var(--acento);
+  transform: translateY(-1px) scale(1.08);
 }
 
-.pestana.activa::before {
-  content: "";
-  position: absolute;
-  top: calc(-0.4rem - 1px);
-  left: 50%;
-  width: 1.5rem;
-  height: 2px;
-  margin-left: -0.75rem;
-  border-radius: 0 0 2px 2px;
-  background: var(--acento);
+.pestana:active svg {
+  transform: scale(0.92);
+  transition-duration: 0.1s;
 }
 
 .pestana:focus-visible {
