@@ -2,7 +2,7 @@
    Tema «libro de cuentas»: negro puro (OLED), superficies de grafito con
    bordes finos, y cada color con UN significado:
      verde = positivo · rojo = negativo · azul/rojo = series de gráficas ·
-     latón = acción (botón principal, pestaña activa, enlaces, foco).
+     azul = acción (botón principal, pestaña activa, enlaces, foco).
    Todas las cifras son tabulares para que los importes queden alineados.
    ===================================================================== */
 
@@ -17,18 +17,18 @@
   --borde: rgb(255 255 255 / 0.08);
   --borde-fuerte: rgb(255 255 255 / 0.14);
 
-  /* Texto (neutros algo cálidos, a juego con el latón) */
-  --texto: #f2f2ef;
-  --texto-2: #a6a6a0;
-  --texto-3: #76766f;
+  /* Texto */
+  --texto: #f4f4f5;
+  --texto-2: #a1a1aa;
+  --texto-3: #71717a;
 
-  /* Acción: latón */
-  --acento: #d6ad5c;
-  --acento-claro: #e6c27c;
-  --acento-hover: #e2bb6c;
-  --acento-suave: rgb(214 173 92 / 0.13);
-  --acento-borde: rgb(214 173 92 / 0.32);
-  --sobre-acento: #1a1408; /* texto sobre fondo latón */
+  /* Acción: azul */
+  --acento: #3b82f6;
+  --acento-claro: #60a5fa;
+  --acento-hover: #2f74e6;
+  --acento-suave: rgb(59 130 246 / 0.14);
+  --acento-borde: rgb(59 130 246 / 0.32);
+  --sobre-acento: #ffffff; /* texto sobre fondo azul */
 
   /* Semántica de importes (elegidos por el usuario) */
   --ingreso: #4ade80; /* importes positivos (texto): verde */
@@ -42,11 +42,11 @@
   --serie-ingreso-hover: #5b95ff; /* más claro al pasar el ratón */
   --serie-gasto: #f72a50; /* rojo intenso */
   --serie-gasto-hover: #ff5a75;
-  --serie-saldo: #d6ad5c; /* el saldo es «tu» cifra: latón */
-  --serie-resto: #55554f;
+  --serie-saldo: #3b82f6;
+  --serie-resto: #52525b;
   --rejilla: rgb(255 255 255 / 0.06);
   --eje: rgb(255 255 255 / 0.1);
-  --eje-texto: #76766f;
+  --eje-texto: #71717a;
 
   /* Radios con jerarquía: contenedor > hoja > control > fila */
   --radio: 18px;
