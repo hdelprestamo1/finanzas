@@ -11,6 +11,7 @@ import { contienePalabras, textoParaRegla } from '../categorias/clasificar'
 import { NOMBRE_TIPO, euros, eurosConSigno, fechaCorta } from '../utilidades/formato'
 import { desasignarMovimiento } from '../deudas/operaciones'
 import { AsignarPersona, AvatarPersona } from './personas'
+import { ImportePartido } from './importe-partido'
 
 /** «Asignar a persona» desde la ficha de un Bizum o transferencia (§10.3). */
 function PersonaDelMovimiento({ id }: { id: string }) {
@@ -101,7 +102,7 @@ export function DetalleMovimiento({ id, alCerrar }: { id: string; alCerrar: () =
         </header>
 
         <p class={m.importe > 0 ? 'importe-grande ingreso' : 'importe-grande'}>
-          {eurosConSigno(m.importe)}
+          <ImportePartido texto={eurosConSigno(m.importe)} />
         </p>
 
         <dl class="datos">

@@ -12,6 +12,7 @@ import { PreguntasEmparejado } from '../componentes/preguntas-emparejado'
 import { AvatarPersona } from '../componentes/personas'
 import { TextoSaldo } from './deudas'
 import { AvisoCopia } from '../componentes/aviso-copia'
+import { ImportePartido } from '../componentes/importe-partido'
 
 const TOP_CATEGORIAS = 5
 const MAX_PERSONAS_INICIO = 4
@@ -80,7 +81,7 @@ export function Inicio() {
     <>
       <section class="saldo-hero">
         <span class="etiqueta">Saldo actual</span>
-        <span class="valor">{euros(saldoActual(estado.movimientos) ?? 0)}</span>
+        <ImportePartido class="valor" texto={euros(saldoActual(estado.movimientos) ?? 0)} />
         <span class="nota">a {fechaCorta(ultimo.fecha)}</span>
       </section>
 
