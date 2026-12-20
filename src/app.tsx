@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { ComponentType } from 'preact'
 import { Inicio } from './pantallas/inicio'
 import { Movimientos } from './pantallas/movimientos'
-import { Graficas } from './pantallas/graficas'
 import { Deudas } from './pantallas/deudas'
 import { Ajustes } from './pantallas/ajustes'
 import { Acceso } from './pantallas/acceso'
@@ -14,6 +13,7 @@ import type { EstadoApp } from './estado/tipos'
 import * as boveda from './seguridad/boveda'
 import { actualizarDatos } from './estado/migraciones'
 import { useBloqueoAutomatico } from './seguridad/bloqueo-automatico'
+import { marcarApertura } from './componentes/cifra-animada'
 
 interface Pestana {
   id: string
@@ -25,7 +25,6 @@ interface Pestana {
 const PESTANAS: Pestana[] = [
   { id: 'inicio', titulo: 'Inicio', icono: 'inicio', Pantalla: Inicio },
   { id: 'movimientos', titulo: 'Movimientos', icono: 'movimientos', Pantalla: Movimientos },
-  { id: 'graficas', titulo: 'Gráficas', icono: 'graficas', Pantalla: Graficas },
   { id: 'deudas', titulo: 'Deudas', icono: 'deudas', Pantalla: Deudas },
   { id: 'ajustes', titulo: 'Ajustes', icono: 'ajustes', Pantalla: Ajustes },
 ]
@@ -185,12 +184,17 @@ export function App() {
 }
 
 function pestanaDesdeHash(): string {
-  // «Importar» vive ahora dentro de Ajustes; los enlaces antiguos siguen funcionando.
-  const id = location.hash.replace(/^#\/?/, '').replace(/^importar$/, 'ajustes')
+  // «Importar» vive ahora dentro de Ajustes y las gráficas en Inicio; los enlaces antiguos siguen funcionando.
+  const id = location.hash
+    .replace(/^#\/?/, '')
+    .replace(/^importar$/, 'ajustes')
+    .replace(/^graficas$/, 'inicio')
   return PESTANAS.some((p) => p.id === id) ? id : 'inicio'
 }
 
 function Principal() {
+  // Recién abierta o desbloqueada: Inicio entra con la animación de las cifras.
+  useState(marcarApertura)
   const [activa, setActiva] = useState(pestanaDesdeHash)
   const contexto = useApp()
   useBloqueoAutomatico(contexto.estado.ajustes.minutosBloqueo, contexto.bloquear)

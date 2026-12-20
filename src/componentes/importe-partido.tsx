@@ -2,12 +2,13 @@
 // más pequeños y apagados, para que la cifra importante se lea de un vistazo.
 // No calcula nada: recibe el texto tal cual lo devuelve `euros()` o `eurosConSigno()`.
 
-export function ImportePartido(props: { texto: string; class?: string }) {
+export function ImportePartido(props: { texto: string; class?: string; oculto?: boolean }) {
   const clase = props.class ? `importe-partido ${props.class}` : 'importe-partido'
   const coma = props.texto.lastIndexOf(',')
-  if (coma < 0) return <span class={clase}>{props.texto}</span>
+  const oculto = props.oculto ? true : undefined
+  if (coma < 0) return <span class={clase} aria-hidden={oculto}>{props.texto}</span>
   return (
-    <span class={clase}>
+    <span class={clase} aria-hidden={oculto}>
       {props.texto.slice(0, coma)}
       <span class="decimales">{props.texto.slice(coma)}</span>
     </span>

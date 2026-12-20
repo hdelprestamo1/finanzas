@@ -798,48 +798,6 @@ label.casilla {
   text-overflow: ellipsis;
 }
 
-.barras-categoria {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.barra-cabecera {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.92rem;
-  margin-bottom: 0.35rem;
-}
-
-.barra-importe {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.barra-pista {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--superficie-3);
-  overflow: hidden;
-}
-
-.barra-relleno {
-  height: 100%;
-  border-radius: 999px;
-}
-
-.enlace-tarjeta {
-  display: inline-block;
-  margin-top: 1rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
 .nota-fases {
   text-align: center;
   margin: 0;
@@ -2024,3 +1982,61 @@ input[type='date']::-webkit-calendar-picker-indicator {
     scroll-behavior: auto !important;
   }
 }
+
+/* Texto solo para lectores de pantalla (p. ej. el valor final de una cifra animada). */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Inicio: el contenedor no rompe el espaciado de la columna. */
+.inicio {
+  display: contents;
+}
+
+/* Cifras con rodillos que giran (ver componentes/cifra-animada.tsx). Cada dígito es una
+   tira vertical 0–9 que se desplaza hasta su número; frenan al final y se paran de
+   izquierda a derecha (la duración la pone cada rodillo). */
+.cifra-giratoria,
+.saldo-hero .valor.cifra-giratoria {
+  --alto-cifra: 1.15em;
+  display: inline-flex;
+  align-items: flex-end;
+  line-height: var(--alto-cifra);
+  white-space: nowrap;
+}
+
+.cifra-giratoria .decimales {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.rodillo {
+  display: inline-block;
+  height: var(--alto-cifra);
+  overflow: hidden;
+}
+
+.rodillo-tira {
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.12, 0.8, 0.22, 1);
+}
+
+.rodillo-tira > span,
+.rodillo-fijo {
+  display: block;
+  height: var(--alto-cifra);
+  line-height: var(--alto-cifra);
+  text-align: center;
+  white-space: pre;
+}
+

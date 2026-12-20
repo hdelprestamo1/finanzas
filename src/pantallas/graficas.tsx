@@ -110,33 +110,11 @@ function lineaGuia(colores: Colores): Plugin<'line'> {
   }
 }
 
-export function Graficas() {
-  const { estado } = useApp()
-
-  if (estado.movimientos.length === 0) {
-    return (
-      <section class="tarjeta vacia">
-        <p>Aún no hay datos que dibujar.</p>
-        <p class="secundario">
-          <a href="#/ajustes">Importa un extracto</a> para ver las gráficas.
-        </p>
-      </section>
-    )
-  }
-
-  return (
-    <>
-      <IngresosGastos />
-      <GastoPorCategoria />
-      <EvolucionSaldo />
-      <ResumenAnual />
-    </>
-  )
-}
+// Las gráficas se muestran en Inicio (ver pantallas/inicio.tsx).
 
 // --- Barras: ingresos y gastos por mes, una al lado de otra ---------------------------
 
-function IngresosGastos() {
+export function IngresosGastos() {
   const { estado } = useApp()
   const hoy = new Date().toISOString().slice(0, 10)
   const serie = useMemo(() => {
@@ -227,7 +205,8 @@ function agrupar(lista: TotalCategoria[]): TotalCategoria[] {
   return [...lista.slice(0, MAX_SEGMENTOS), { categoriaId: ID_RESTO, importe: resto }]
 }
 
-function GastoPorCategoria() {
+/** Con `mes`, el mes lo decide quien la muestra (el selector de Inicio) y no se pinta otro. */
+export function GastoPorCategoria(props: { mes?: string }) {
   const { estado } = useApp()
   const hoy = new Date().toISOString().slice(0, 10)
   const [modo, setModo] = useState<'mes' | 'anio'>('mes')
@@ -236,7 +215,8 @@ function GastoPorCategoria() {
     [estado.movimientos],
   )
   const listaAnios = useMemo(() => anios(estado.movimientos), [estado.movimientos])
-  const [mes, setMes] = useState(() => mesPorDefecto(estado.movimientos, hoy))
+  const [mesPropio, setMes] = useState(() => mesPorDefecto(estado.movimientos, hoy))
+  const mes = props.mes ?? mesPropio
   const [anio, setAnio] = useState(() => listaAnios[0] ?? hoy.slice(0, 4))
   const periodo = modo === 'mes' ? mes : anio
 
@@ -297,7 +277,7 @@ function GastoPorCategoria() {
           </button>
         </div>
         {modo === 'mes' ? (
-          <select value={mes} onChange={(e) => setMes(e.currentTarget.value)} aria-label="Mes">
+          props.mes === undefined && <select value={mes} onChange={(e) => setMes(e.currentTarget.value)} aria-label="Mes">
             {!meses.includes(mes) && <option value={mes}>{nombreMes(mes)}</option>}
             {meses.map((m) => (
               <option key={m} value={m}>
@@ -370,7 +350,7 @@ function sumarDias(iso: string, dias: number): string {
   return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10)
 }
 
-function EvolucionSaldo() {
+export function EvolucionSaldo() {
   const { estado } = useApp()
   // Un punto por cada día con movimientos: la línea se ve fluida, sin escalones.
   const serie = useMemo(() => serieSaldo(estado.movimientos), [estado.movimientos])
@@ -505,7 +485,7 @@ function EvolucionSaldo() {
 
 // --- Resumen anual (tabla) ------------------------------------------------------------------
 
-function ResumenAnual() {
+export function ResumenAnual() {
   const { estado } = useApp()
   const listaAnios = useMemo(() => anios(estado.movimientos), [estado.movimientos])
   const [anio, setAnio] = useState(() => listaAnios[0]!)
