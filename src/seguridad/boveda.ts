@@ -328,6 +328,18 @@ export async function leerCarpeta<T>(): Promise<T | undefined> {
   return (await bd()).get(ALMACEN, CLAVE_CARPETA) as Promise<T | undefined>
 }
 
+// Cuándo sincronizó ESTE dispositivo por última vez (móvil). No va en el estado de la app
+// porque ese se fusiona: el móvil heredaría la fecha del ordenador.
+const CLAVE_ULTIMA_SINCRONIZACION = 'ultima-sincronizacion'
+
+export async function guardarUltimaSincronizacion(fecha: string): Promise<void> {
+  await (await bd()).put(ALMACEN, fecha, CLAVE_ULTIMA_SINCRONIZACION)
+}
+
+export async function leerUltimaSincronizacion(): Promise<string | null> {
+  return ((await (await bd()).get(ALMACEN, CLAVE_ULTIMA_SINCRONIZACION)) as string | undefined) ?? null
+}
+
 // --- Desbloqueo con Face ID / Windows Hello (ver biometria.ts) -------------------------
 //
 // Se guarda la clave de los datos (sus 256 bits) CIFRADA con una clave que solo se puede

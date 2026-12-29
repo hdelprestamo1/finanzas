@@ -341,7 +341,7 @@ Pregunta tipo:
 - **Exportar copia**: un archivo `.finanzas` con el estado completo **cifrado** (misma contraseña), con fecha en el nombre.
 - **Importar copia**: reemplazar todo (con confirmación clara).
 - Recordatorio tras cada importación de extracto y si la última copia tiene más de 30 días.
-- Sincronización iPhone ↔ PC: manual, exportando en uno e importando en el otro (por ejemplo vía iCloud Drive, OneDrive o cable). Explicarlo en una pantalla de ayuda.
+- Sincronización iPhone ↔ PC mediante una carpeta común (OneDrive o iCloud Drive), sin que la app se conecte a internet. El PC lee y escribe en ella solo; en el iPhone, «Sincronizar» trae el archivo del PC, lo fusiona y guarda `finanzas-movil.finanzas` (nombre fijo). Aviso en Inicio si pasa más de un día. Explicarlo en una pantalla de ayuda.
 
 ## 12. Pantallas
 

@@ -6,12 +6,21 @@
 //   volver a ella se leen todas las copias .finanzas de la carpeta y se fusionan; tras
 //   cada cambio se escribe la copia de este dispositivo («finanzas-ordenador.finanzas»).
 // - En el iPhone (Safari no permite acceder a carpetas): «Sincronizar» = elegir el
-//   archivo del ordenador; «Guardar copia» = dejar la suya en la carpeta.
+//   archivo del ordenador (se fusiona) y guardar después el resultado en la carpeta,
+//   siempre como «finanzas-movil.finanzas» (ver SincronizarMovil en componentes/copias.tsx).
 
 import { createContext, type ComponentChildren } from 'preact'
 import { useCallback, useContext, useEffect, useRef, useState } from 'preact/hooks'
 import { useApp, tipoDispositivo, type ResultadoFusion } from '../estado/contexto'
-import { ContrasenaIncorrecta, NecesitaContrasena, guardarCarpeta, leerCarpeta } from '../seguridad/boveda'
+import {
+  ContrasenaIncorrecta,
+  NecesitaContrasena,
+  guardarCarpeta,
+  guardarUltimaSincronizacion,
+  leerCarpeta,
+  leerUltimaSincronizacion,
+} from '../seguridad/boveda'
+import { nombreCopiaFija } from './movil'
 
 // --- API de acceso a archivos (Chrome/Edge). TypeScript aún no la trae completa. ------
 
@@ -26,7 +35,7 @@ type Carpeta = FileSystemDirectoryHandle & Permisos & {
 export const soportaCarpeta = (): boolean => typeof window !== 'undefined' && 'showDirectoryPicker' in window
 
 const ESPERA_ESCRITURA_MS = 2500
-const nombrePropio = () => `finanzas-${tipoDispositivo()}.finanzas`
+const nombrePropio = () => nombreCopiaFija(tipoDispositivo())
 
 async function tienePermiso(c: Carpeta, pedir: boolean): Promise<boolean> {
   if ((await c.queryPermission({ mode: 'readwrite' })) === 'granted') return true
@@ -69,6 +78,9 @@ interface ApiSincronizacion {
   reanudar(): Promise<void>
   sincronizarAhora(): Promise<void>
   enviarContrasena(contrasena: string): Promise<void>
+  /** Móvil: última vez que se completó «Sincronizar» en este dispositivo. */
+  ultimaMovil: string | null
+  marcarMovil(fecha: string): Promise<void>
 }
 
 const ContextoSincronizacion = createContext<ApiSincronizacion | null>(null)
@@ -95,6 +107,10 @@ export function ProveedorSincronizacion({ children }: { children: ComponentChild
     soportaCarpeta() ? { tipo: 'sin-carpeta' } : { tipo: 'no-disponible' },
   )
   const ocupado = useRef(false)
+  const [ultimaMovil, setUltimaMovil] = useState<string | null>(null)
+  useEffect(() => {
+    leerUltimaSincronizacion().then(setUltimaMovil, () => undefined)
+  }, [])
 
   /** Lee y fusiona todas las copias de la carpeta y escribe la de este dispositivo. */
   const sincronizar = useCallback(async (contrasena?: string) => {
@@ -203,6 +219,11 @@ export function ProveedorSincronizacion({ children }: { children: ComponentChild
     },
     sincronizarAhora: () => sincronizar(),
     enviarContrasena: (contrasena) => sincronizar(contrasena),
+    ultimaMovil,
+    async marcarMovil(fecha) {
+      await guardarUltimaSincronizacion(fecha)
+      setUltimaMovil(fecha)
+    },
   }
 
   return <ContextoSincronizacion.Provider value={api}>{children}</ContextoSincronizacion.Provider>

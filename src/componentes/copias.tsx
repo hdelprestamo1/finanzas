@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks'
 import { useApp, tipoDispositivo, type CopiaAbierta, type ResultadoFusion } from '../estado/contexto'
 import { ContrasenaIncorrecta, CopiaNoValida, NecesitaContrasena } from '../seguridad/boveda'
 import { soportaCarpeta, useSincronizacion } from '../copias/sincronizacion'
+import { nombreCopiaFija } from '../copias/movil'
 import { fechaCorta } from '../utilidades/formato'
 
 export const DIAS_AVISO_COPIA = 30
@@ -21,18 +22,26 @@ export function copiaPendiente(ultimaCopia: string | undefined, ahora = Date.now
   return ahora - new Date(ultimaCopia).getTime() > DIAS_AVISO_COPIA * 86_400_000
 }
 
-/** Exporta la copia y la entrega: menú «Compartir» en el iPhone (→ Guardar en Archivos), descarga en el ordenador. */
+/**
+ * Entrega la copia: menú «Compartir» en el iPhone (→ Guardar en Archivos), descarga en el
+ * ordenador. En el móvil se llama siempre igual, para reemplazar la anterior de la carpeta.
+ * Devuelve false si se cierra el menú sin guardar (y entonces no cuenta como copia hecha).
+ */
 export function useGuardarCopia() {
   const app = useApp()
-  return async (): Promise<void> => {
-    const { nombre, texto } = await app.copias.exportar()
+  return async (): Promise<boolean> => {
+    const enMovil = tipoDispositivo() === 'movil'
+    const { nombre, texto } = enMovil
+      ? { nombre: nombreCopiaFija('movil'), texto: await app.copias.cifrar() }
+      : await app.copias.exportar()
     const archivo = new File([texto], nombre, { type: 'application/octet-stream' })
-    if (tipoDispositivo() === 'movil' && navigator.canShare?.({ files: [archivo] })) {
+    if (enMovil && navigator.canShare?.({ files: [archivo] })) {
       try {
         await navigator.share({ files: [archivo], title: nombre })
-        return
+        await app.copias.marcarCopia(new Date().toISOString())
+        return true
       } catch (e) {
-        if ((e as Error).name === 'AbortError') return // el usuario cerró el menú
+        if ((e as Error).name === 'AbortError') return false // el usuario cerró el menú
       }
     }
     const url = URL.createObjectURL(archivo)
@@ -43,6 +52,8 @@ export function useGuardarCopia() {
     a.click()
     a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    if (enMovil) await app.copias.marcarCopia(new Date().toISOString())
+    return true
   }
 }
 
@@ -79,13 +90,19 @@ export function CopiasYSincronizacion() {
         y para pasar los cambios entre el móvil y el ordenador: al cargarlas se{' '}
         <strong>fusionan</strong> con lo que ya tienes, sin duplicar.
       </p>
+      {tipoDispositivo() === 'movil' && (
+        <div class="sincronizacion">
+          <h3>Sincronizar con el ordenador</h3>
+          <SincronizarMovil />
+        </div>
+      )}
       <dl class="datos">
         <dt>Última copia</dt>
         <dd>{estado.ultimaCopia ? fechaHora(estado.ultimaCopia) : 'Nunca'}</dd>
       </dl>
       <div class="botones botones-copias">
         <CargarCopia />
-        <BotonGuardarCopia clase="boton principal" />
+        <BotonGuardarCopia clase={tipoDispositivo() === 'movil' ? 'boton' : 'boton principal'} />
       </div>
       {soportaCarpeta() && <CarpetaSincronizacion />}
       <AyudaSincronizacion />
@@ -102,6 +119,141 @@ function textoResultado(r: ResultadoFusion): string {
     n(r.personas, 'persona', 'personas'),
   ].filter(Boolean)
   return partes.length ? `Añadidos: ${partes.join(', ')}. Los cambios más recientes se han aplicado.` : 'Ya estaba todo al día.'
+}
+
+type PasoMovil =
+  | { tipo: 'traer'; error?: string }
+  | { tipo: 'contrasena'; texto: string; error?: string }
+  | { tipo: 'guardar'; mensaje: string; cancelado: boolean }
+  | { tipo: 'hecho' }
+
+/**
+ * Sincronizar en el móvil, en una sola pasada: 1) traer (elegir el archivo del ordenador, que
+ * se fusiona directamente) y 2) guardar el resultado en la misma carpeta. El iPhone exige un
+ * toque para cada cosa. El ordenador recoge el archivo solo al abrir la app.
+ */
+export function SincronizarMovil() {
+  const app = useApp()
+  const s = useSincronizacion()
+  const guardar = useGuardarCopia()
+  const [paso, setPaso] = useState<PasoMovil>({ tipo: 'traer' })
+  const [contrasena, setContrasena] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+
+  async function traer(texto: string, clave?: string) {
+    setOcupado(true)
+    try {
+      const copia = await app.copias.abrir(texto, clave)
+      if (copia.archivo.dispositivo === 'movil') {
+        setPaso({ tipo: 'traer', error: 'Ese archivo es del móvil. Elige finanzas-ordenador.finanzas.' })
+        return
+      }
+      const r = await app.copias.fusionar(copia)
+      setPaso({
+        tipo: 'guardar',
+        cancelado: false,
+        mensaje: `Copia del ordenador del ${fechaHora(copia.archivo.creado)}. ${textoResultado(r)}`,
+      })
+    } catch (e) {
+      if (e instanceof NecesitaContrasena) setPaso({ tipo: 'contrasena', texto })
+      else if (e instanceof ContrasenaIncorrecta) setPaso({ tipo: 'contrasena', texto, error: 'Contraseña incorrecta' })
+      else if (e instanceof CopiaNoValida) setPaso({ tipo: 'traer', error: 'Ese archivo no es una copia de Finanzas.' })
+      else setPaso({ tipo: 'traer', error: 'No se ha podido leer la copia.' })
+    } finally {
+      setOcupado(false)
+      setContrasena('')
+    }
+  }
+
+  if (paso.tipo === 'contrasena') {
+    return (
+      <form
+        class="formulario"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (contrasena) void traer(paso.texto, contrasena)
+        }}
+      >
+        <p>Escribe la contraseña del ordenador. Si es la misma que aquí, no se volverá a pedir.</p>
+        <input
+          type="password"
+          value={contrasena}
+          onInput={(e) => setContrasena(e.currentTarget.value)}
+          aria-label="Contraseña de la copia"
+          autocomplete="current-password"
+        />
+        {paso.error && <p class="error">{paso.error}</p>}
+        <div class="botones">
+          <button type="button" class="boton" onClick={() => setPaso({ tipo: 'traer' })}>
+            Cancelar
+          </button>
+          <button type="submit" class="boton principal" disabled={!contrasena || ocupado}>
+            {ocupado ? 'Comprobando…' : 'Abrir'}
+          </button>
+        </div>
+      </form>
+    )
+  }
+
+  if (paso.tipo === 'guardar') {
+    return (
+      <div class="sincronizar-movil" role="status">
+        <p class="exito">{paso.mensaje}</p>
+        <p class="secundario">
+          Paso 2 de 2: guárdalo en la misma carpeta. Si pregunta, elige <strong>Reemplazar</strong>.
+        </p>
+        {paso.cancelado && <p class="error">No se ha guardado: el ordenador aún no verá tus cambios.</p>}
+        <button
+          type="button"
+          class="boton principal"
+          disabled={ocupado}
+          onClick={async () => {
+            setOcupado(true)
+            try {
+              if (await guardar()) {
+                await s.marcarMovil(new Date().toISOString())
+                setPaso({ tipo: 'hecho' })
+              } else setPaso({ ...paso, cancelado: true })
+            } finally {
+              setOcupado(false)
+            }
+          }}
+        >
+          {ocupado ? 'Cifrando…' : 'Guardar en la carpeta'}
+        </button>
+      </div>
+    )
+  }
+
+  if (paso.tipo === 'hecho') {
+    return (
+      <p class="exito" role="status">
+        Sincronizado. El ordenador recogerá tus cambios cuando abras la app allí.
+      </p>
+    )
+  }
+
+  return (
+    <div class="sincronizar-movil">
+      <p class="secundario">
+        Paso 1 de 2: elige <strong>finanzas-ordenador</strong> en la carpeta que compartes con el ordenador.
+        {s.ultimaMovil && ` Última vez: ${fechaHora(s.ultimaMovil)}.`}
+      </p>
+      {paso.error && <p class="error">{paso.error}</p>}
+      <label class="boton principal selector-archivo">
+        {ocupado ? 'Fusionando…' : 'Sincronizar'}
+        <input
+          type="file"
+          disabled={ocupado}
+          onChange={async (e) => {
+            const archivo = e.currentTarget.files?.[0]
+            e.currentTarget.value = ''
+            if (archivo) await traer(await archivo.text())
+          }}
+        />
+      </label>
+    </div>
+  )
 }
 
 type PasoCarga =
@@ -357,13 +509,12 @@ function AyudaSincronizacion() {
           «Finanzas». Desde entonces se sincroniza solo al abrir la app y tras cada cambio.
         </li>
         <li>
-          <strong>En el iPhone, para traer lo del ordenador:</strong> «Cargar copia» → Archivos →
-          carpeta «Finanzas» → <code>finanzas-ordenador.finanzas</code> → «Fusionar con mis datos».
+          <strong>En el iPhone:</strong> «Sincronizar» → carpeta «Finanzas» →{' '}
+          <code>finanzas-ordenador.finanzas</code>. Así traes lo del ordenador.
         </li>
         <li>
-          <strong>En el iPhone, para llevar tus cambios al ordenador:</strong> «Guardar copia» →
-          «Guardar en Archivos» → carpeta «Finanzas». El ordenador la fusionará la próxima vez que
-          abras la app.
+          Después, «Guardar en la carpeta» → «Guardar en Archivos» → la misma carpeta, reemplazando el
+          archivo anterior. El ordenador lo recogerá solo la próxima vez que abras la app allí.
         </li>
       </ol>
       <p>

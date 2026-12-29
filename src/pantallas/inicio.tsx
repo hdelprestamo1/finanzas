@@ -7,7 +7,7 @@ import {
   saldoActual,
 } from '../estadisticas/resumen'
 import { euros, eurosConSigno, fechaCorta, nombreMes } from '../utilidades/formato'
-import { AvisoCopia } from '../componentes/aviso-copia'
+import { AvisoCopia, AvisoSincronizar } from '../componentes/aviso-copia'
 import { CifraAnimada, useEntrada } from '../componentes/cifra-animada'
 import { EvolucionSaldo, GastoPorCategoria, IngresosGastos, ResumenAnual } from './graficas'
 
@@ -96,6 +96,8 @@ export function Inicio() {
           />
         </div>
       </section>
+
+      <AvisoSincronizar />
 
       <GastoPorCategoria mes={mes} />
       <IngresosGastos />

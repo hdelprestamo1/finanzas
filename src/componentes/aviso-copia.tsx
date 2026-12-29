@@ -1,13 +1,32 @@
-import { useApp } from '../estado/contexto'
+import { useEffect, useState } from 'preact/hooks'
+import { tipoDispositivo, useApp } from '../estado/contexto'
 import { useSincronizacion } from '../copias/sincronizacion'
-import { BotonGuardarCopia, DIAS_AVISO_COPIA, copiaPendiente, fechaHora } from './copias'
+import { sincronizacionPendiente } from '../copias/movil'
+import { BotonGuardarCopia, SincronizarMovil, DIAS_AVISO_COPIA, copiaPendiente, fechaHora } from './copias'
+
+/** Inicio, arriba (móvil): ha pasado más de un día desde la última sincronización. */
+export function AvisoSincronizar() {
+  const s = useSincronizacion()
+  // Una vez mostrado, se queda hasta salir de Inicio (para ver «Sincronizado» al terminar).
+  const toca = tipoDispositivo() === 'movil' && sincronizacionPendiente(s.ultimaMovil)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    if (toca) setVisible(true)
+  }, [toca])
+  if (!visible) return null
+  return (
+    <section class="tarjeta aviso-sincronizacion">
+      <h2>Sincroniza con el ordenador</h2>
+      <SincronizarMovil />
+    </section>
+  )
+}
 
 /** Inicio: avisos de sincronización y de copia antigua (§5.4, §11). */
 export function AvisoCopia() {
   const { estado } = useApp()
   const s = useSincronizacion()
   const e = s.estado
-
   if (e.tipo === 'sin-permiso') {
     return (
       <section class="tarjeta aviso-sincronizacion">

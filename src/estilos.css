@@ -2040,3 +2040,20 @@ input[type='date']::-webkit-calendar-picker-indicator {
   white-space: pre;
 }
 
+
+/* Sincronizar desde el móvil (dos pasos: traer y guardar) */
+.sincronizar-movil {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sincronizar-movil p {
+  margin: 0 !important;
+}
+
+.sincronizacion + .datos {
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+}
