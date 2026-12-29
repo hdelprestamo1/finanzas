@@ -515,7 +515,8 @@ function AyudaSincronizacion() {
         </li>
         <li>
           Después, «Guardar en la carpeta» → «Guardar en Archivos» → la misma carpeta, reemplazando el
-          archivo anterior. El ordenador lo recogerá solo la próxima vez que abras la app allí.
+          archivo anterior si te lo pregunta. El ordenador lo recogerá solo la próxima vez que abras la
+          app allí, y dejará en la carpeta únicamente la última copia del móvil.
         </li>
       </ol>
       <p>

@@ -20,7 +20,7 @@ import {
   leerCarpeta,
   leerUltimaSincronizacion,
 } from '../seguridad/boveda'
-import { nombreCopiaFija } from './movil'
+import { copiasSobrantes, nombreCopiaFija, type CopiaFusionada } from './movil'
 
 // --- API de acceso a archivos (Chrome/Edge). TypeScript aún no la trae completa. ------
 
@@ -43,12 +43,18 @@ async function tienePermiso(c: Carpeta, pedir: boolean): Promise<boolean> {
   return (await c.requestPermission({ mode: 'readwrite' })) === 'granted'
 }
 
-async function leerCopiasDeCarpeta(c: Carpeta): Promise<{ nombre: string; texto: string }[]> {
-  const copias: { nombre: string; texto: string }[] = []
+interface CopiaLeida {
+  nombre: string
+  texto: string
+  modificada: number
+}
+
+async function leerCopiasDeCarpeta(c: Carpeta): Promise<CopiaLeida[]> {
+  const copias: CopiaLeida[] = []
   for await (const h of c.values()) {
     if (h.kind !== 'file' || !h.name.toLowerCase().endsWith('.finanzas')) continue
     const archivo = await (h as FileSystemFileHandle).getFile()
-    copias.push({ nombre: h.name, texto: await archivo.text() })
+    copias.push({ nombre: h.name, texto: await archivo.text(), modificada: archivo.lastModified })
   }
   return copias
 }
@@ -58,6 +64,20 @@ async function escribirEnCarpeta(c: Carpeta, nombre: string, texto: string): Pro
   const escritura = await archivo.createWritable()
   await escritura.write(texto)
   await escritura.close()
+}
+
+/** Quita de la carpeta las copias antiguas del móvil. Si alguna no se puede, se deja para otra vez. */
+async function limpiarCarpeta(c: Carpeta, fusionadas: (CopiaFusionada & { modificada: number })[]): Promise<void> {
+  for (const nombre of copiasSobrantes(fusionadas)) {
+    try {
+      // Si ha cambiado desde que se leyó, su contenido nuevo aún no está fusionado: no se toca.
+      const archivo = await (await c.getFileHandle(nombre)).getFile()
+      if (archivo.lastModified !== fusionadas.find((f) => f.nombre === nombre)!.modificada) continue
+      await c.removeEntry(nombre)
+    } catch {
+      /* bloqueada por OneDrive o ya borrada */
+    }
+  }
 }
 
 // --- Estado compartido con las pantallas ----------------------------------------------------
@@ -120,7 +140,8 @@ export function ProveedorSincronizacion({ children }: { children: ComponentChild
     setEstado({ tipo: 'sincronizando', carpeta: c.name })
     try {
       let resumen: ResultadoFusion = { movimientos: 0, deudas: 0, pagos: 0, personas: 0 }
-      for (const { nombre, texto } of await leerCopiasDeCarpeta(c)) {
+      const fusionadas: (CopiaFusionada & { modificada: number })[] = []
+      for (const { nombre, texto, modificada } of await leerCopiasDeCarpeta(c)) {
         if (nombre === nombrePropio()) continue // la propia ya está fusionada (es nuestra)
         let copia
         try {
@@ -138,10 +159,13 @@ export function ProveedorSincronizacion({ children }: { children: ComponentChild
           continue // archivo dañado o que no es una copia: se ignora
         }
         resumen = sumar(resumen, await appRef.current.copias.fusionar(copia))
+        fusionadas.push({ nombre, modificada, dispositivo: copia.archivo.dispositivo, creado: copia.archivo.creado })
       }
       const hora = new Date().toISOString()
       await escribirEnCarpeta(c, nombrePropio(), await appRef.current.copias.cifrar())
       await appRef.current.copias.marcarCopia(hora)
+      // Lo último: aquí lo fusionado ya está guardado en este ordenador y en su copia.
+      await limpiarCarpeta(c, fusionadas)
       setEstado({ tipo: 'al-dia', carpeta: c.name, hora, resumen })
     } catch {
       setEstado({
