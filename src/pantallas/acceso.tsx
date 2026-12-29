@@ -143,7 +143,11 @@ function Desbloquear({ alAbrir, alBorrarTodo }: Omit<Props, 'modo'>) {
         class="formulario"
         onSubmit={async (e) => {
           e.preventDefault()
-          if (!contrasena) return
+          if (!contrasena) {
+            setError('Escribe tu contraseña')
+            e.currentTarget.querySelector('input')?.focus()
+            return
+          }
           setOcupado(true)
           setError('')
           try {
@@ -171,7 +175,8 @@ function Desbloquear({ alAbrir, alBorrarTodo }: Omit<Props, 'modo'>) {
           />
         </label>
         {error && <p class="error">{error}</p>}
-        <button type="submit" class="boton principal" disabled={!contrasena || ocupado}>
+        {/* Activo aunque esté vacío: apagado parecía que la app no funcionaba. */}
+        <button type="submit" class="boton principal" disabled={ocupado}>
           {ocupado ? 'Comprobando…' : 'Desbloquear'}
         </button>
       </form>
