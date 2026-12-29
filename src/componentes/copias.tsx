@@ -37,7 +37,8 @@ export function useGuardarCopia() {
     const archivo = new File([texto], nombre, { type: 'application/octet-stream' })
     if (enMovil && navigator.canShare?.({ files: [archivo] })) {
       try {
-        await navigator.share({ files: [archivo], title: nombre })
+        // Sin «title»: el iPhone lo guardaría como un «texto.txt» junto a la copia.
+        await navigator.share({ files: [archivo] })
         await app.copias.marcarCopia(new Date().toISOString())
         return true
       } catch (e) {
